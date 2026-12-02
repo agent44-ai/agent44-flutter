@@ -1,0 +1,61 @@
+name: Flutter channels
+
+# The SDK imports package:flutter/material.dart, which Flutter deprecated when Material
+# moved to package:material_ui (3.47) and will remove (see lib/src/ui/material.dart).
+# Every week the SDK runs on the beta and master channels, so the removal (or anything
+# else that breaks the SDK) shows here before it reaches stable.
+#
+# test_material_ui checks the SDK inside apps built on material_ui: on stable for every
+# push and pull request, and on stable and beta every week.
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays, 06:17 UTC
+  workflow_dispatch:
+  push:
+  pull_request:
+
+jobs:
+  sdk:
+    name: SDK on ${{ matrix.channel }}
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [beta, master]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ matrix.channel }}
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - name: Example app
+        working-directory: example
+        run: |
+          flutter pub get
+          flutter analyze
+
+  material-ui:
+    name: In a material_ui app on ${{ matrix.channel }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["stable","beta"]' || '["stable"]') }}
+    defaults:
+      run:
+        working-directory: test_material_ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ matrix.channel }}
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test

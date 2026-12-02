@@ -1,0 +1,25 @@
+# A .pubignore replaces .gitignore when publishing, so this repeats .gitignore.
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
+.idea/
+*.iml
+.DS_Store
+example/.dart_tool/
+example/build/
+
+# CI-only tests in a material_ui app (Flutter 3.47+), not part of the package.
+test_material_ui/
+
+# Maintainer scripts (the screenshot generator). Its output, screenshots/, does ship:
+# pubspec.yaml lists it for the pub.dev listing.
+tool/
+
+# Internal files that shouldn't ship to pub.dev.
+# The server spec the SDK was built against (implementation notes for agent44's API).
+doc/api-additions.md
+# The launch checklist: internal risk notes, not package docs.
+PRE_LAUNCH_CHECKLIST.md

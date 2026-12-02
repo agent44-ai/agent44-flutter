@@ -1,0 +1,25 @@
+name: agent44_material_ui_test
+description: >-
+  CI-only checks that the agent44 SDK, which imports package:flutter/material.dart, works
+  in apps built on package:material_ui. Not published (see .pubignore).
+publish_to: none
+
+# material_ui needs Flutter 3.47, above the SDK's own minimum, so these tests can't live in
+# the package's test/ (CI runs those on Flutter 3.38.1).
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  agent44:
+    path: ..
+  material_ui: ^1.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  http: ^1.2.0
+  webview_flutter_platform_interface: ^2.15.1

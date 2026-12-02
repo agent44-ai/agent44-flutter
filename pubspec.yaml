@@ -1,0 +1,66 @@
+name: agent44
+description: >-
+  agent44 for Flutter: in-app support chat, your help center with AI answers,
+  in-app messages, force updates, What's New and push notifications, for iOS and Android.
+version: 0.7.0
+homepage: https://agent44.ai/platforms/flutter
+repository: https://github.com/harithwick/agent44-flutter
+issue_tracker: https://github.com/harithwick/agent44-flutter/issues
+documentation: https://github.com/harithwick/agent44-flutter#readme
+topics: [support, chat, help-center, in-app-messaging, customer-support]
+
+# Shown on pub.dev. Made from the SDK's own screens with demo data: tool/screenshots/generate_test.dart.
+screenshots:
+  - description: 'The messenger home: start a conversation, pick up the latest reply, and browse popular help articles and news.'
+    path: screenshots/messenger_home.png
+  - description: 'A conversation: the AI agent answers first and cites a help article, then a teammate takes over.'
+    path: screenshots/conversation.png
+  - description: 'The help center: search, tabs, collections and articles.'
+    path: screenshots/help_center.png
+  - description: 'Ask AI: an answer written from your help articles, with its sources.'
+    path: screenshots/ask_ai.png
+  - description: 'Updates: your changelog, newest first.'
+    path: screenshots/updates.png
+  - description: 'A force update: a full-screen message that sends people on an unsupported version to the store.'
+    path: screenshots/force_update.png
+  - description: 'Dark mode: the SDK follows your app, here in a conversation.'
+    path: screenshots/conversation_dark.png
+
+# Flutter 3.38.1 (Dart 3.10) is the real minimum: package_info_plus 10.2 and device_info_plus 13.3
+# need it. CI's `minimum` job tests it with `flutter pub downgrade`.
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.38.1"
+
+platforms:
+  ios:
+  android:
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  http_parser: ^4.0.0
+  shared_preferences: ^2.3.0
+  package_info_plus: ^10.2.0
+  device_info_plus: ^13.3.0
+  url_launcher: ^6.3.0
+  image_picker: ^1.1.0
+  file_picker: ^13.4.0
+  webview_flutter: ^4.14.1
+  # For AndroidWebViewController, to turn off file access in the article's web view.
+  # The same range webview_flutter 4.14.1 asks for.
+  webview_flutter_android: ^4.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  image_picker_platform_interface: ^2.11.0
+  webview_flutter_platform_interface: ^2.15.1
+
+flutter:
+  assets:
+    # The waving hand after the home's greeting, drawn from assets/wave.svg by
+    # tool/wave_png.py (no system emoji font needed). 2.0x/ and 3.0x/ hold the larger ones.
+    - assets/wave.png

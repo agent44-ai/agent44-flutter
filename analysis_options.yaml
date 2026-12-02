@@ -1,0 +1,21 @@
+include: package:flutter_lints/flutter.yaml
+
+# The width CI's format check uses, so editors format the same way.
+formatter:
+  page_width: 140
+
+analyzer:
+  exclude:
+    - build/**
+    # Its own package, for Flutter 3.47+ only (it depends on material_ui).
+    - test_material_ui/**
+  language:
+    strict-casts: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    - prefer_final_locals
+    - prefer_single_quotes
+    - always_declare_return_types
+    - unawaited_futures
