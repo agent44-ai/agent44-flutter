@@ -486,7 +486,7 @@ Workflows replaced bot scenarios in agent44 (AI agent › Workflows). This relea
 ## 0.2.0
 
 A chat that looks like a modern support widget, and the features from crisp_chat
-that the SDK lacked. Needs the server additions in [doc/api-additions.md](doc/api-additions.md),
+that the SDK lacked. Needs server additions (segments, events, rich messages, identity hashes),
 which agent44 now supports.
 
 ### Breaking

@@ -9,3 +9,15 @@ pubspec.lock
 .DS_Store
 example/.dart_tool/
 example/build/
+
+# Secrets and signing files never belong here.
+.env
+.env.*
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+key.properties

@@ -1,0 +1,138 @@
+name: Release
+
+# Push a tag vX.Y.Z on main to release (RELEASING.md). Nothing here runs on branches.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-*"]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# The organization token is read-only. Only the publish job widens that.
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches pubspec.yaml
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          v=$(sed -n 's/^version: *//p' pubspec.yaml)
+          [ "$v" = "$version" ] || { echo "::error::Tag $GITHUB_REF_NAME but pubspec.yaml says $v"; exit 1; }
+          grep -q "sdkVersion = '$version'" lib/src/version.dart || { echo "::error::sdkVersion in lib/src/version.dart isn't $version"; exit 1; }
+
+  # The same checks as CI (.github/workflows/ci.yml).
+  test:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed -l 140 lib test
+      - run: flutter analyze
+      - run: flutter test
+      - name: Example app
+        working-directory: example
+        run: |
+          flutter pub get
+          flutter analyze
+
+  minimum:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.38.1
+          channel: stable
+          cache: true
+      - run: flutter pub downgrade
+      - run: flutter analyze
+      - run: flutter test
+
+  android:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build the example APK
+        working-directory: example
+        run: |
+          flutter pub get
+          flutter build apk --debug
+
+  ios:
+    needs: version
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build the example app for iOS
+        working-directory: example
+        run: |
+          flutter pub get
+          flutter build ios --debug --no-codesign
+
+  publish:
+    needs: [test, minimum, android, ios]
+    runs-on: ubuntu-latest
+    # pub.dev's "Require GitHub Actions environment" can name this environment (RELEASING.md).
+    environment: pub.dev
+    permissions:
+      contents: write
+      id-token: write # pub.dev's automated publishing signs in with GitHub's OIDC token
+    steps:
+      - uses: actions/checkout@v4
+      # Sets up the OIDC token pub.dev accepts; flutter pub publish then uses it.
+      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Publish to pub.dev
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if curl -fsS -o /dev/null "https://pub.dev/api/packages/agent44/versions/${version}"; then
+            echo "Version ${version} is already published."
+          else
+            flutter pub get
+            flutter pub publish --dry-run
+            flutter pub publish --force
+          fi
+      - name: GitHub release with the changelog's notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "GitHub release $GITHUB_REF_NAME already exists."
+            exit 0
+          fi
+          awk -v v="$version" 'index($0, "## " v) == 1 { f = 1; next } /^## / { f = 0 } f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See CHANGELOG.md." > notes.md
+          flags=""
+          case "$version" in *-*) flags="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md $flags

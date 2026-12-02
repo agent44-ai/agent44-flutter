@@ -4,7 +4,7 @@ Add customer support to your Flutter app in a few minutes: a chat with your team
 
 Works on **iOS and Android**.
 
-Other platforms: [iOS (Swift)](https://github.com/harithwick/agent44-ios), [Android (Kotlin)](https://github.com/harithwick/agent44-android) and [React Native](https://github.com/harithwick/agent44-react-native) have their own SDKs, with the same screens and talking to agent44 in the same way.
+Other platforms: [iOS (Swift)](https://github.com/agent44-ai/agent44-ios), [Android (Kotlin)](https://github.com/agent44-ai/agent44-android) and [React Native](https://github.com/agent44-ai/agent44-react-native) have their own SDKs, with the same screens and talking to agent44 in the same way.
 
 <p>
   <img src="screenshots/messenger_home.png" width="180" alt="The messenger's home: a greeting, a button to start a conversation, the latest reply, popular help articles and news">
@@ -898,7 +898,7 @@ To show a help article, changelog entry or post in your own screen, use `DocView
 
 ## Support
 
-- **SDK bugs and feature requests:** [GitHub issues](https://github.com/harithwick/agent44-flutter/issues). Leave your SDK key and user ids out, since issues are public.
+- **SDK bugs and feature requests:** [GitHub issues](https://github.com/agent44-ai/agent44-flutter/issues). Leave your SDK key and user ids out, since issues are public.
 - **Your account, workspace or a security problem:** [support@agent44.ai](mailto:support@agent44.ai).
 
 ### Versions and deprecation

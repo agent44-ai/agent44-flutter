@@ -3,7 +3,7 @@
 ## Getting help
 
 - **Bugs and feature requests in the SDK:** open an issue at
-  [github.com/harithwick/agent44-flutter/issues](https://github.com/harithwick/agent44-flutter/issues).
+  [github.com/agent44-ai/agent44-flutter/issues](https://github.com/agent44-ai/agent44-flutter/issues).
   Include the SDK version, your Flutter version (`flutter --version`), the platform (iOS or
   Android) and what you expected to happen. Leave your SDK key, user ids and signatures out:
   issues are public.

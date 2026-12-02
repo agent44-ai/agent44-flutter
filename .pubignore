@@ -18,8 +18,8 @@ test_material_ui/
 # pubspec.yaml lists it for the pub.dev listing.
 tool/
 
-# Internal files that shouldn't ship to pub.dev.
-# The server spec the SDK was built against (implementation notes for agent44's API).
-doc/api-additions.md
-# The launch checklist: internal risk notes, not package docs.
-PRE_LAUNCH_CHECKLIST.md
+# Repository files that aren't package docs.
+.github/
+CONTRIBUTING.md
+RELEASING.md
+SECURITY.md

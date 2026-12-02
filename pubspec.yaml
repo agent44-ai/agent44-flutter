@@ -4,9 +4,9 @@ description: >-
   in-app messages, force updates, What's New and push notifications, for iOS and Android.
 version: 0.7.0
 homepage: https://agent44.ai/platforms/flutter
-repository: https://github.com/harithwick/agent44-flutter
-issue_tracker: https://github.com/harithwick/agent44-flutter/issues
-documentation: https://github.com/harithwick/agent44-flutter#readme
+repository: https://github.com/agent44-ai/agent44-flutter
+issue_tracker: https://github.com/agent44-ai/agent44-flutter/issues
+documentation: https://github.com/agent44-ai/agent44-flutter#readme
 topics: [support, chat, help-center, in-app-messaging, customer-support]
 
 # Shown on pub.dev. Made from the SDK's own screens with demo data: tool/screenshots/generate_test.dart.
