@@ -1,6 +1,6 @@
 # agent44_example
 
-A new Flutter project.
+A new Flutter project using [agent44](https://agent44.ai).
 
 ## Getting Started
 
