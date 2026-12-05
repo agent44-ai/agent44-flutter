@@ -30,6 +30,7 @@ import 'ui/material.dart';
 import 'ui/material_fallback.dart' show MaterialFallback;
 import 'ui/messenger/conversation_screen.dart';
 import 'ui/messenger/messenger_screen.dart';
+import 'ui/motion.dart';
 import 'ui/scope.dart';
 import 'ui/strings.dart';
 
@@ -935,12 +936,13 @@ abstract final class Agent44 {
 class _SlideUpRoute extends PageRouteBuilder<void> {
   _SlideUpRoute(Widget page)
     : super(
-        transitionDuration: const Duration(milliseconds: 340),
-        reverseTransitionDuration: const Duration(milliseconds: 240),
+        transitionDuration: Agent44Motion.long,
+        reverseTransitionDuration: Agent44Motion.exit,
         pageBuilder: (_, _, _) => page,
         transitionsBuilder: (context, animation, _, child) {
-          if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
-          final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+          // Under reduced motion it fades instead (docs/sdk/motion.md, M1).
+          if (Agent44Motion.reduced(context)) return FadeTransition(opacity: animation, child: child);
+          final curved = CurvedAnimation(parent: animation, curve: Agent44Motion.enter, reverseCurve: Agent44Motion.leave);
           return SlideTransition(
             position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(curved),
             child: child,

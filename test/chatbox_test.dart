@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:agent44/agent44.dart';
+import 'package:agent44/src/ui/common.dart' show LoadingView;
 import 'package:agent44/src/ui/material.dart';
 import 'package:agent44/src/ui/messenger/chatbox/bubbles.dart' show DaySeparator, MessageBubble;
 import 'package:flutter_test/flutter_test.dart';
@@ -266,7 +267,7 @@ void main() {
     client!.setWelcomeMessages(const [TextContent('Welcome! Ask us anything.')]);
     await tester.pumpWidget(harness(client, const ConversationScreen(resumeLatest: true, pollInterval: Duration(hours: 1))));
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget, reason: 'loading while it looks');
+    expect(find.byType(LoadingView), findsOneWidget, reason: 'loading while it looks');
     expect(find.text('Welcome! Ask us anything.'), findsNothing);
     await tester.enterText(find.byType(TextField), 'Me again');
     await tester.pump();
@@ -319,7 +320,7 @@ void main() {
     client!.setWelcomeMessages(const [TextContent('Welcome! Ask us anything.')]);
     await tester.pumpWidget(harness(client, const ConversationScreen(resumeLatest: true, pollInterval: Duration(hours: 1))));
     await tester.pump(const Duration(seconds: 9));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LoadingView), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     expect(find.text('Welcome! Ask us anything.'), findsOneWidget);
     listed.complete();

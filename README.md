@@ -840,6 +840,9 @@ Only published articles show, and only the ones meant for this platform and app 
 **Showing errors to users**
 Errors are `Agent44Exception`s. Their `message` is a plain sentence that's safe to show, such as "You're sending messages too fast. Wait a moment."
 
+**`pumpAndSettle` times out in your widget tests**
+The SDK's screens move a little (messages rising in, the typing dots, Ana's eyes, loading placeholders), and a loop like the typing dots never settles. Set `Agent44Motion.animate = false` (from `package:agent44/agent44.dart`) in your test setup to still them all. The launcher's eyes blink three times after it appears and then stay still, so a launcher alone never keeps a test from settling. When the device asks for less motion (Reduce Motion on iOS, Remove animations on Android), nothing moves or scales and entrances are a short fade.
+
 **Your app uses `package:material_ui` (new apps since Flutter 3.50)**
 The SDK's screens work as they are, with no `MaterialUiCompatibilityBridge` needed. Two things differ, because the SDK still uses Flutter's own Material library, whose types are separate from material_ui's:
 - `Agent44Launcher.location` doesn't fit your `Scaffold` ("The argument type 'FloatingActionButtonLocation' can't be assigned…"). Use `Agent44Launcher.onLeft`, as in [step 4](#4-add-a-chat-button).

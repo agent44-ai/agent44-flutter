@@ -34,6 +34,7 @@ export 'src/ui/help/help_center_screen.dart' show HelpCenterScreen, HelpCenterVi
 export 'src/ui/help/search_screen.dart' show HelpSearchScreen;
 export 'src/ui/messenger/chatbox/launcher.dart' show Agent44Launcher;
 export 'src/ui/messenger/conversation_screen.dart' show ConversationScreen;
+export 'src/ui/motion.dart' show Agent44Motion;
 export 'src/ui/messenger/messenger_screen.dart' show MessengerScreen, MessengerTab, ConversationListScreen, ConversationListView;
 export 'src/ui/scope.dart' show Agent44Scope;
 export 'src/ui/strings.dart';

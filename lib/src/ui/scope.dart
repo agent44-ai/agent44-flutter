@@ -7,6 +7,7 @@ import '../models/messenger.dart';
 import '../theme/agent44_theme.dart';
 import 'material.dart';
 import 'material_fallback.dart';
+import 'motion.dart';
 import 'sdk_theme.dart';
 import 'strings.dart';
 
@@ -89,9 +90,9 @@ class Agent44Scope extends InheritedWidget {
     ),
   );
 
-  /// Pushes an SDK screen. Routes live under the app's navigator, so they're wrapped again.
+  /// Pushes an SDK screen, in from the end edge ([Agent44PageRoute]). Routes live under the app's navigator, so they're wrapped again.
   Future<T?> push<T>(BuildContext context, Widget page, {bool fullscreenDialog = false}) =>
-      Navigator.of(context).push(MaterialPageRoute<T>(builder: (_) => wrap(page), fullscreenDialog: fullscreenDialog));
+      Navigator.of(context).push(Agent44PageRoute<T>(builder: (_) => wrap(page), fullscreenDialog: fullscreenDialog));
 
   /// Opens a link from a message, an attachment or help content outside the app: an
   /// `https://`, `http://`, `mailto:` or `tel:` link, or a deep link with one of

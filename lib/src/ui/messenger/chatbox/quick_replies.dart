@@ -1,5 +1,6 @@
 import '../../../models/message_content.dart';
 import '../../material.dart';
+import '../../motion.dart';
 import '../messenger_style.dart';
 
 /// A question's choices as chips over the message box (a picker with
@@ -30,12 +31,21 @@ class QuickReplies extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final choice in picker.choices)
-                _Chip(
-                  label: [if (choice.icon != null) choice.icon!, choice.label].join(' '),
-                  onPressed: onChoose == null ? null : () => onChoose!(choice),
-                  palette: palette,
-                  style: theme.textTheme.labelLarge,
+              // The chips rise in one after another, 30 ms apart (docs/sdk/motion.md, M9).
+              for (final (i, choice) in picker.choices.indexed)
+                Agent44Enter(
+                  kind: Agent44EnterKind.chip,
+                  delay: Agent44Motion.chipStagger * i,
+                  child: Agent44Press(
+                    scale: 0.97,
+                    enabled: onChoose != null,
+                    child: _Chip(
+                      label: [if (choice.icon != null) choice.icon!, choice.label].join(' '),
+                      onPressed: onChoose == null ? null : () => onChoose!(choice),
+                      palette: palette,
+                      style: theme.textTheme.labelLarge,
+                    ),
+                  ),
                 ),
             ],
           ),

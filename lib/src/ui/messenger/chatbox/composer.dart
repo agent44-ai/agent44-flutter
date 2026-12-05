@@ -5,6 +5,7 @@ import '../../../messenger/outbox.dart';
 import '../../glyphs.dart';
 import '../../material.dart';
 import '../../material_fallback.dart';
+import '../../motion.dart';
 import '../../scope.dart';
 import '../attachment_picker.dart';
 import '../messenger_style.dart';
@@ -300,19 +301,27 @@ class _SendButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = MessengerPalette.of(context);
-    return FilledButton(
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: palette.strong,
-        foregroundColor: palette.onStrong,
-        disabledBackgroundColor: palette.chip,
-        disabledForegroundColor: palette.muted,
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+    // Its colour eases in as there's something to send; it presses to 0.94 and springs back (M11).
+    return Agent44Press(
+      enabled: onPressed != null,
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          animationDuration: Agent44Motion.micro,
+          backgroundColor: palette.strong,
+          foregroundColor: palette.onStrong,
+          disabledBackgroundColor: palette.chip,
+          disabledForegroundColor: palette.muted,
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [Text(label), const SizedBox(width: 8), const GlyphIcon(Glyphs.send, size: 16)],
+        ),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [Text(label), const SizedBox(width: 8), const GlyphIcon(Glyphs.send, size: 16)]),
     );
   }
 }

@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:agent44/src/ui/messenger/messenger_style.dart' show BrandDots;
+import 'package:agent44/src/ui/motion.dart' show Agent44Motion;
 
 import 'support/fake_webview.dart';
 
 /// Every test runs with a fake web view: widget tests have no native one, and help
-/// articles open in a web view. The brand dots stay still: their endless twinkle
-/// would keep `pumpAndSettle` from settling.
+/// articles open in a web view. The brand dots and the SDK's own motion stay still: an
+/// endless twinkle or a typing loop would keep `pumpAndSettle` from settling
+/// (test/motion_test.dart turns motion back on).
 FutureOr<void> testExecutable(FutureOr<void> Function() testMain) {
   BrandDots.animate = false;
+  Agent44Motion.animate = false;
   return withFakeWebViews(testMain);
 }

@@ -2,6 +2,7 @@ import '../../../agent44.dart';
 import '../../../models/messenger.dart';
 import '../../material.dart';
 import '../../material_fallback.dart';
+import '../../motion.dart';
 import '../../sdk_theme.dart';
 import '../../horizon.dart';
 import '../../strings.dart';
@@ -83,22 +84,26 @@ class Agent44Launcher extends StatelessWidget {
           message: strings.chatWithUs,
           child: Badge(
             isLabelVisible: unread > 0,
-            label: Text(unread > 9 ? '9+' : '$unread'),
+            // The badge pops in on the settle spring (M13).
+            label: _BadgePop(child: Text(unread > 9 ? '9+' : '$unread')),
             offset: Offset(rtl ? 2 : -2, 2),
-            child: Material(
-              color: background,
-              shape: const CircleBorder(),
-              elevation: 6,
-              shadowColor: background.withValues(alpha: 0.5),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: onPressed ?? () => Agent44.openChat(context),
-                child: SizedBox.square(
-                  dimension: size,
-                  child: Center(
-                    child: icon == null
-                        ? HorizonEyes(color: foreground, size: size * 0.47)
-                        : Icon(icon, color: foreground, size: size * 0.45),
+            // Presses to 0.94 and springs back (M14).
+            child: Agent44Press(
+              child: Material(
+                color: background,
+                shape: const CircleBorder(),
+                elevation: 6,
+                shadowColor: background.withValues(alpha: 0.5),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onPressed ?? () => Agent44.openChat(context),
+                  child: SizedBox.square(
+                    dimension: size,
+                    child: Center(
+                      child: icon == null
+                          ? HorizonEyes(color: foreground, size: size * 0.47)
+                          : Icon(icon, color: foreground, size: size * 0.45),
+                    ),
                   ),
                 ),
               ),
@@ -106,6 +111,24 @@ class Agent44Launcher extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The unread count popping in from 0.6 on the settle spring, once, when it first shows.
+class _BadgePop extends StatelessWidget {
+  const _BadgePop({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (Agent44Motion.reduced(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.6, end: 1),
+      duration: Agent44Motion.settleDuration,
+      curve: Agent44Motion.settle,
+      builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+      child: child,
     );
   }
 }
