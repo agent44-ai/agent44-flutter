@@ -14,6 +14,8 @@
 
 ### Fixed
 
+- Tapping a quick reply greyed out every chip; now the tapped one stays and the others fade out.
+- The workspace logo showed a solid square while it loaded; it's now a placeholder that fades into the logo.
 - Confirm cards tell screen readers how it went (working on it, done, didn't work, cancelled, expired) when their status changes, and no longer read out every finished card when the chat opens.
 - Ask AI answers draw `inline code` without its backticks, and list each cited article once under Sources.
 - Picker buttons, quick replies and fields use the chat's ink and card colours, so their labels read at 4.5:1 or more in dark mode whatever the brand colour.
