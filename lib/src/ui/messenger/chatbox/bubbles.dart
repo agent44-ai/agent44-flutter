@@ -247,6 +247,8 @@ class _ChatThreadState extends State<ChatThread> {
         _entering[e.key] = e.mine ? Duration.zero : Agent44Motion.messageStagger * math.min(burst++, Agent44Motion.maxStaggerSteps);
       }
     }
+    // Once drawn, an entry never plays again, even if it scrolls away and back.
+    if (_entering.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _entering.clear());
     final items = <Widget>[...header];
     final lastMine = entries.lastIndexWhere((e) => e.mine);
     for (var i = 0; i < entries.length; i++) {
@@ -288,7 +290,15 @@ class _ChatThreadState extends State<ChatThread> {
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          sliver: SliverList.builder(itemCount: items.length, itemBuilder: (context, index) => items[items.length - 1 - index]),
+          sliver: SliverList.builder(
+            itemCount: items.length,
+            itemBuilder: (context, index) => items[items.length - 1 - index],
+            // A new entry shifts every index (the list is reversed): keep each bubble's state by its key.
+            findChildIndexCallback: (key) {
+              final i = items.indexWhere((w) => w.key == key);
+              return i < 0 ? null : items.length - 1 - i;
+            },
+          ),
         ),
         // Above the messages (the list is reversed), as tall as the space they leave.
         if (top != null)
