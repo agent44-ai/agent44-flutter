@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:agent44/agent44.dart';
 import 'package:agent44/src/ui/horizon.dart' show HorizonAvatar;
 import 'package:agent44/src/ui/material.dart';
@@ -230,6 +232,37 @@ void main() {
       'reply_to': 'm2',
       'choice': {'id': 'topic', 'value': 'question'},
     });
+    expect(find.byType(QuickReplies), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a tapped chip stays while its answer is sent, and the others fade out', (tester) async {
+    final answer = Completer<Object?>();
+    final api = FakeApi({
+      'GET /v1/conversations/c1': {
+        'conversation': conversationJson(),
+        'messages': [
+          messageJson('m2', 'agent', 'Pick one', senderKind: 'workflow', at: _now(const Duration(minutes: 1)), content: _question),
+        ],
+      },
+      'POST /v1/conversations/c1/read': null,
+      'POST /v1/conversations/c1/messages': (Call call) => answer.future,
+    });
+    final client = await tester.runAsync(api.createClient);
+    await tester.pumpWidget(harness(client!, const ConversationScreen(conversationId: 'c1', pollInterval: Duration(hours: 1))));
+    await settle(tester);
+
+    double opacityOf(String label) =>
+        tester.widget<AnimatedOpacity>(find.ancestor(of: find.text(label), matching: find.byType(AnimatedOpacity)).first).opacity;
+    expect(opacityOf('Talk to a person'), 1);
+    await tester.tap(find.text('I have a question'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(opacityOf('Talk to a person'), 0, reason: 'the other chip fades out');
+    expect(opacityOf('I have a question'), 1, reason: 'the tapped chip stays');
+
+    answer.complete({'message': messageJson('m3', 'user', 'I have a question', at: _now())});
+    await settle(tester);
     expect(find.byType(QuickReplies), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });

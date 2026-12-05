@@ -7,9 +7,13 @@ import '../messenger_style.dart';
 /// [PickerStyle.quickReplies]): shown for the newest message only, until it's answered.
 /// A tap sends the choice's label as the user's message; typing works too.
 class QuickReplies extends StatelessWidget {
-  const QuickReplies({super.key, required this.picker, required this.onChoose});
+  const QuickReplies({super.key, required this.picker, required this.onChoose, this.chosen});
 
   final PickerContent picker;
+
+  /// The value of the chip that was tapped, while its answer is on its way: that chip
+  /// stays as it is and the others fade out (docs/sdk/motion.md, M9).
+  final String? chosen;
 
   /// Null while an answer is on its way: the chips can't be tapped.
   final void Function(PickerChoice choice)? onChoose;
@@ -36,14 +40,18 @@ class QuickReplies extends StatelessWidget {
                 Agent44Enter(
                   kind: Agent44EnterKind.chip,
                   delay: Agent44Motion.chipStagger * i,
-                  child: Agent44Press(
-                    scale: 0.97,
-                    enabled: onChoose != null,
-                    child: _Chip(
-                      label: [if (choice.icon != null) choice.icon!, choice.label].join(' '),
-                      onPressed: onChoose == null ? null : () => onChoose!(choice),
-                      palette: palette,
-                      style: theme.textTheme.labelLarge,
+                  child: _Leaving(
+                    leaving: chosen != null && choice.value != chosen,
+                    child: Agent44Press(
+                      scale: 0.97,
+                      enabled: onChoose != null,
+                      child: _Chip(
+                        label: [if (choice.icon != null) choice.icon!, choice.label].join(' '),
+                        onPressed: onChoose == null ? null : () => onChoose!(choice),
+                        chosen: choice.value == chosen,
+                        palette: palette,
+                        style: theme.textTheme.labelLarge,
+                      ),
                     ),
                   ),
                 ),
@@ -55,11 +63,31 @@ class QuickReplies extends StatelessWidget {
   }
 }
 
+/// A chip that wasn't tapped fades out over `micro` and can't be tapped any more.
+class _Leaving extends StatelessWidget {
+  const _Leaving({required this.leaving, required this.child});
+
+  final bool leaving;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: leaving,
+    child: ExcludeSemantics(
+      excluding: leaving,
+      child: AnimatedOpacity(opacity: leaving ? 0 : 1, duration: Agent44Motion.micro, curve: Agent44Motion.leave, child: child),
+    ),
+  );
+}
+
 class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.onPressed, required this.palette, required this.style});
+  const _Chip({required this.label, required this.onPressed, required this.palette, required this.style, this.chosen = false});
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// The tapped chip keeps its look while its answer is sent.
+  final bool chosen;
   final MessengerPalette palette;
   final TextStyle? style;
 
@@ -85,7 +113,7 @@ class _Chip extends StatelessWidget {
                 label,
                 style: (style ?? const TextStyle()).copyWith(
                   // Ink on the card, like the picker's buttons: it reads in dark mode whatever the brand.
-                  color: onPressed == null ? palette.muted : palette.text,
+                  color: onPressed == null && !chosen ? palette.muted : palette.text,
                   fontSize: 14,
                   height: 20 / 14,
                   fontWeight: FontWeight.w600,

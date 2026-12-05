@@ -98,6 +98,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
   Object? _loadError;
   String? _answerError;
   String? _busyEntry;
+
+  /// The quick-reply chip whose answer is on its way (the others fade out).
+  String? _chosenChip;
   bool _loading = false;
   bool _loadedOnce = false;
 
@@ -653,7 +656,12 @@ class _ConversationScreenState extends State<ConversationScreen> {
     } catch (e) {
       if (mounted) setState(() => _answerError = _scope.describe(e));
     } finally {
-      if (mounted) setState(() => _busyEntry = null);
+      if (mounted) {
+        setState(() {
+          _busyEntry = null;
+          _chosenChip = null;
+        });
+      }
     }
   }
 
@@ -672,6 +680,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
       if (_scroll.hasClients && _scroll.offset > 0) _scroll.jumpTo(0);
       return;
     }
+    _chosenChip = choice.value;
     _answer(
       entry,
       label: choice.label,
@@ -900,6 +909,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                     key: ValueKey('quick-replies-${quickRepliesEntry.id}'),
                     picker: quickReplies,
                     onChoose: _busyEntry == null ? (choice) => _choose(quickRepliesEntry, quickReplies, choice) : null,
+                    chosen: _busyEntry == quickRepliesEntry.id ? _chosenChip : null,
                   ),
                 Composer(onSend: _queue, initialText: widget.initialMessage),
               ],
