@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import '../core/exceptions.dart';
 import 'glyphs.dart';
 import 'material.dart';
+import 'motion.dart';
 import 'scope.dart';
 import 'strings.dart';
 
@@ -123,13 +124,50 @@ class KeySetupView extends StatelessWidget {
   }
 }
 
+/// A first load (docs/sdk/motion.md, M12): a card of rows shaped like a list, shown only
+/// after 300 ms and pulsing, never a spinner. Says "Loading" to screen readers.
 class LoadingView extends StatelessWidget {
   const LoadingView({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(
-    child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final block = theme.colorScheme.onSurface.withValues(alpha: 0.08);
+    return Semantics(
+      label: MaterialLocalizations.of(context).refreshIndicatorSemanticLabel,
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Agent44Skeleton(color: block, width: 160, height: 24, radius: 8),
+            const SizedBox(height: 16),
+            for (var i = 0; i < 3; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
+                  children: [
+                    Agent44Skeleton(color: block, width: 36, height: 36, radius: 12),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          FractionallySizedBox(widthFactor: 0.6, child: Agent44Skeleton(color: block)),
+                          const SizedBox(height: 8),
+                          FractionallySizedBox(widthFactor: 0.85, child: Agent44Skeleton(color: block)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class ErrorView extends StatelessWidget {

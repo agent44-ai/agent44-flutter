@@ -1,3 +1,14 @@
+## 0.8.0
+
+### Added
+
+- Motion: the screens move a little, on the same timings as every agent44 messenger (agent44's `docs/sdk/motion.md`). New messages rise in (yours from below, the team's and Ana's with a slight fade and scale, a burst 40 ms apart), yours sits at 70% while it sends, the typing dots lift in turn, Ana's eyes scan on a smoother curve, quick replies rise in one after another, the Send button and launcher press and spring back, the launcher's eyes blink three times after it appears and its badge pops in, pushed screens come in from the side (iOS keeps its native push and swipe back), each tab's page rises in, and first loads show placeholder rows after 300 ms instead of a spinner. Under reduced motion nothing moves or scales. `Agent44Motion.animate = false` stills it all for widget tests.
+
+### Fixed
+
+- Tapping a quick reply greyed out every chip; now the tapped one stays and the others fade out.
+- The workspace logo showed a solid square while it loaded; it's now a placeholder that fades into the logo.
+
 ## 0.7.1
 
 ### Release

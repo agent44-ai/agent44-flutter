@@ -15,6 +15,7 @@ import '../help/article_screen.dart';
 import '../help/help_center_screen.dart';
 import '../glyphs.dart';
 import '../material.dart';
+import '../motion.dart';
 import '../scope.dart';
 import '../strings.dart';
 import 'conversation_list.dart';
@@ -261,7 +262,13 @@ class _MessengerScreenState extends State<MessengerScreen> {
                       for (final tab in tabs)
                         TickerMode(
                           enabled: tab == current,
-                          child: _opened.contains(tab) || tab == current ? _page(context, tab, home) : const SizedBox.shrink(),
+                          // The page fades in and rises 4 pt each time its tab is picked (M3).
+                          child: Agent44Enter(
+                            kind: Agent44EnterKind.tab,
+                            animate: false,
+                            replay: tab == current,
+                            child: _opened.contains(tab) || tab == current ? _page(context, tab, home) : const SizedBox.shrink(),
+                          ),
                         ),
                     ],
                   );

@@ -2,6 +2,7 @@ import '../../../models/messenger.dart';
 import '../../common.dart';
 import '../../glyphs.dart';
 import '../../material.dart';
+import '../../motion.dart';
 import '../../scope.dart';
 import '../messenger_style.dart';
 
@@ -70,7 +71,10 @@ class TeamCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          if (s != null) MessengerLogoTile(settings: s, size: 40) else _LogoPlaceholder(color: palette.brand),
+          if (s != null)
+            MessengerLogoTile(settings: s, size: 40)
+          else
+            Agent44Skeleton(color: palette.chip, width: 40, height: 40, radius: 12),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -107,20 +111,6 @@ class TeamCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The brand colour's square with a dot, while the workspace's logo is unknown.
-class _LogoPlaceholder extends StatelessWidget {
-  const _LogoPlaceholder({required this.color});
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 40,
-    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
-    child: Center(child: GlyphIcon(Glyphs.dot, size: 18, color: Theme.of(context).colorScheme.onPrimary)),
-  );
 }
 
 /// A green dot and [label] on the faint brand colour: the team answers now.

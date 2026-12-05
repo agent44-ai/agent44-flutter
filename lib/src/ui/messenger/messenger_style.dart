@@ -7,6 +7,7 @@ import '../../core/links.dart' show poweredByUrl;
 import '../../models/messenger.dart';
 import '../common.dart' show decodeSize;
 import '../glyphs.dart';
+import '../motion.dart';
 import '../material.dart';
 import '../scope.dart';
 import '../../theme/contrast.dart';
@@ -613,22 +614,37 @@ class MessengerLogoTile extends StatelessWidget {
             ),
     );
     final logo = settings.logoUrl;
+    final radius = size * 0.28;
+    final chip = MessengerPalette.of(context).chip;
     return ExcludeSemantics(
       child: Container(
         width: size,
         height: size,
         clipBehavior: Clip.antiAlias,
-        // With a logo on its way the tile stays neutral, not a blank square of the brand colour.
-        decoration: BoxDecoration(
-          color: logo == null ? scheme.primary : MessengerPalette.of(context).chip,
-          borderRadius: BorderRadius.circular(size * 0.28),
-        ),
+        decoration: BoxDecoration(color: logo == null ? scheme.primary : null, borderRadius: BorderRadius.circular(radius)),
         child: logo == null
             ? initial
             : Image.network(
                 logo,
                 fit: BoxFit.cover,
                 cacheWidth: decodeSize(context, size),
+                // While the logo loads: a pulsing placeholder, never a solid square; then it fades in (M12).
+                frameBuilder: (context, child, frame, synchronous) {
+                  if (synchronous) return ColoredBox(color: chip, child: child);
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (frame == null) Agent44Skeleton(color: chip, width: size, height: size, radius: radius),
+                      AnimatedOpacity(
+                        key: const ValueKey('logo'),
+                        opacity: frame == null ? 0 : 1,
+                        duration: Agent44Motion.reduced(context) ? Agent44Motion.micro : Agent44Motion.short,
+                        curve: Agent44Motion.enter,
+                        child: ColoredBox(color: chip, child: child),
+                      ),
+                    ],
+                  );
+                },
                 errorBuilder: (_, _, _) => ColoredBox(color: scheme.primary, child: initial),
               ),
       ),

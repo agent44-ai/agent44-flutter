@@ -14,6 +14,7 @@ import '../../horizon.dart';
 import '../../help/article_screen.dart';
 import '../../material.dart';
 import '../../material_fallback.dart';
+import '../../motion.dart';
 import '../../scope.dart';
 import '../../strings.dart';
 import '../messenger_style.dart';
@@ -180,7 +181,7 @@ bool _sameDay(DateTime a, DateTime b) {
 ///
 /// While the messages don't fill the screen, [top] stays at the top and the messages
 /// at the bottom, by the composer.
-class ChatThread extends StatelessWidget {
+class ChatThread extends StatefulWidget {
   const ChatThread({
     super.key,
     required this.entries,
@@ -219,7 +220,35 @@ class ChatThread extends StatelessWidget {
   final void Function(ChatEntry entry)? onDiscard;
 
   @override
+  State<ChatThread> createState() => _ChatThreadState();
+}
+
+/// Which bubbles animate in (docs/sdk/motion.md, M4 and M5): only entries that appear after
+/// the thread first drew its messages, never the first load or older pages. The user's own
+/// rise 12 pt; everyone else's fade, rise 8 pt and scale from 0.98, 40 ms apart for a burst.
+class _ChatThreadState extends State<ChatThread> {
+  Set<String>? _known;
+  final _entering = <String, Duration>{};
+
+  @override
   Widget build(BuildContext context) {
+    final entries = widget.entries;
+    final header = widget.header;
+    final footer = widget.footer;
+    final onRetry = widget.onRetry;
+    final onDiscard = widget.onDiscard;
+    final onChoose = widget.onChoose;
+    final onSubmitField = widget.onSubmitField;
+    final onConfirm = widget.onConfirm;
+    final known = _known ??= {for (final e in entries) e.key};
+    var burst = 0;
+    for (final e in entries) {
+      if (known.add(e.key)) {
+        _entering[e.key] = e.mine ? Duration.zero : Agent44Motion.messageStagger * math.min(burst++, Agent44Motion.maxStaggerSteps);
+      }
+    }
+    // Once drawn, an entry never plays again, even if it scrolls away and back.
+    if (_entering.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _entering.clear());
     final items = <Widget>[...header];
     final lastMine = entries.lastIndexWhere((e) => e.mine);
     for (var i = 0; i < entries.length; i++) {
@@ -229,31 +258,47 @@ class ChatThread extends StatelessWidget {
       if (previous == null || !_sameDay(previous.createdAt, entry.createdAt)) {
         items.add(DaySeparator(day: entry.createdAt, key: ValueKey('day-${entry.key}')));
       }
+      final entering = _entering[entry.key];
       items.add(
-        MessageBubble(
+        Agent44Enter(
           key: ValueKey(entry.key),
-          entry: entry,
-          first: previous == null || !sameGroup(previous, entry),
-          last: next == null || !sameGroup(entry, next),
-          // "Sent" or "Sending…" under the thread's last message, when it's the user's.
-          showSent: i == lastMine && i == entries.length - 1,
-          onRetry: onRetry == null ? null : () => onRetry!(entry),
-          onDiscard: onDiscard == null ? null : () => onDiscard!(entry),
-          busy: busyEntryId == entry.id,
-          onChoose: onChoose == null ? null : (picker, choice) => onChoose!(entry, picker, choice),
-          onSubmitField: onSubmitField == null ? null : (field, value) => onSubmitField!(entry, field, value),
-          onConfirm: onConfirm == null ? null : (card, confirm) => onConfirm!(entry, card, confirm),
+          animate: entering != null,
+          delay: entering ?? Duration.zero,
+          kind: entry.mine ? Agent44EnterKind.sent : Agent44EnterKind.message,
+          alignment: entry.mine ? AlignmentDirectional.bottomEnd : AlignmentDirectional.bottomStart,
+          child: MessageBubble(
+            entry: entry,
+            first: previous == null || !sameGroup(previous, entry),
+            last: next == null || !sameGroup(entry, next),
+            // "Sent" or "Sending…" under the thread's last message, when it's the user's.
+            showSent: i == lastMine && i == entries.length - 1,
+            onRetry: onRetry == null ? null : () => onRetry(entry),
+            onDiscard: onDiscard == null ? null : () => onDiscard(entry),
+            busy: widget.busyEntryId == entry.id,
+            onChoose: onChoose == null ? null : (picker, choice) => onChoose(entry, picker, choice),
+            onSubmitField: onSubmitField == null ? null : (field, value) => onSubmitField(entry, field, value),
+            onConfirm: onConfirm == null ? null : (card, confirm) => onConfirm(entry, card, confirm),
+          ),
         ),
       );
     }
     items.addAll(footer);
+    final top = widget.top;
     return CustomScrollView(
-      controller: controller,
+      controller: widget.controller,
       reverse: true,
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          sliver: SliverList.builder(itemCount: items.length, itemBuilder: (context, index) => items[items.length - 1 - index]),
+          sliver: SliverList.builder(
+            itemCount: items.length,
+            itemBuilder: (context, index) => items[items.length - 1 - index],
+            // A new entry shifts every index (the list is reversed): keep each bubble's state by its key.
+            findChildIndexCallback: (key) {
+              final i = items.indexWhere((w) => w.key == key);
+              return i < 0 ? null : items.length - 1 - i;
+            },
+          ),
         ),
         // Above the messages (the list is reversed), as tall as the space they leave.
         if (top != null)
@@ -552,7 +597,15 @@ class MessageBubble extends StatelessWidget {
           child: Column(
             crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
-            children: [?speaker, ?bubble, ?extra, ?caption],
+            children: [
+              ?speaker,
+              // While it's on its way the user's bubble sits at 70%, then settles to full (M5).
+              if (bubble != null)
+                AnimatedOpacity(opacity: outgoing != null && !outgoing.isFailed ? 0.7 : 1, duration: Agent44Motion.micro, child: bubble),
+              ?extra,
+              if (caption != null)
+                Agent44Enter(kind: Agent44EnterKind.fade, animate: outgoing != null && outgoing.isFailed, child: caption),
+            ],
           ),
         ),
       ),
@@ -577,12 +630,12 @@ class TypingBubble extends StatefulWidget {
 }
 
 class _TypingBubbleState extends State<TypingBubble> with SingleTickerProviderStateMixin {
-  late final _dots = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
+  late final _dots = AnimationController(vsync: this, duration: Agent44Motion.typingLoop);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = MediaQuery.disableAnimationsOf(context);
+    final still = Agent44Motion.reduced(context);
     if (still && _dots.isAnimating) {
       _dots.stop();
     } else if (!still && !_dots.isAnimating) {
@@ -604,91 +657,100 @@ class _TypingBubbleState extends State<TypingBubble> with SingleTickerProviderSt
     final theme = Theme.of(context);
     final palette = MessengerPalette.of(context);
     final label = strings.typingLabel(widget.isAgent ? '${widget.name} (${strings.aiLabel})' : widget.name);
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Semantics(
-        label: label,
-        liveRegion: true,
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: ExcludeSemantics(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      widget.isAgent ? HorizonAvatar(brand: palette.brand) : _SpeakerFace(url: widget.avatarUrl, name: widget.name),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          widget.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: palette.text,
-                            fontSize: 12,
-                            height: 16 / 12,
-                            fontWeight: FontWeight.w600,
+    // The row pops in (fade, scale from 0.96: docs/sdk/motion.md, M6 and M7).
+    return Agent44Enter(
+      kind: Agent44EnterKind.pop,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Semantics(
+          label: label,
+          liveRegion: true,
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: ExcludeSemantics(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        widget.isAgent ? HorizonAvatar(brand: palette.brand) : _SpeakerFace(url: widget.avatarUrl, name: widget.name),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            widget.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: palette.text,
+                              fontSize: 12,
+                              height: 16 / 12,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
-                      if (widget.isAgent) ...[const SizedBox(width: 6), _AiPill(label: strings.aiLabel)],
-                    ],
+                        if (widget.isAgent) ...[const SizedBox(width: 6), _AiPill(label: strings.aiLabel)],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              Container(
-                padding: widget.isAgent
-                    ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
-                    : const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-                decoration: BoxDecoration(
-                  color: MessageBubble.teamBubbleColor(context),
-                  borderRadius: MessageBubble.directionalRadius(mine: false, first: true, r: style.bubbleRadius, tail: style.tailRadius),
-                  border: Border.all(color: palette.border),
-                ),
-                // The AI agent's eyes scanning (horizon.dart); three dots for a person.
-                child: widget.isAgent
-                    ? HorizonAvatar(brand: palette.brand, size: 24, expression: HorizonExpression.scan)
-                    : ExcludeSemantics(
-                        child: AnimatedBuilder(
-                          animation: _dots,
-                          builder: (context, _) => Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (var i = 0; i < 3; i++)
-                                Padding(
-                                  padding: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 4),
-                                  child: Opacity(
-                                    opacity: _dotOpacity(i),
-                                    child: Container(
-                                      width: 6,
-                                      height: 6,
-                                      decoration: BoxDecoration(color: palette.muted, shape: BoxShape.circle),
+                Container(
+                  padding: widget.isAgent
+                      ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+                      : const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                  decoration: BoxDecoration(
+                    color: MessageBubble.teamBubbleColor(context),
+                    borderRadius: MessageBubble.directionalRadius(mine: false, first: true, r: style.bubbleRadius, tail: style.tailRadius),
+                    border: Border.all(color: palette.border),
+                  ),
+                  // The AI agent's eyes scanning (horizon.dart); three dots for a person.
+                  child: widget.isAgent
+                      ? HorizonAvatar(brand: palette.brand, size: 24, expression: HorizonExpression.scan)
+                      : ExcludeSemantics(
+                          child: AnimatedBuilder(
+                            animation: _dots,
+                            builder: (context, _) => Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var i = 0; i < 3; i++)
+                                  Padding(
+                                    padding: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 4),
+                                    child: Transform.translate(
+                                      offset: Offset(0, -2 * _dotLift(i)),
+                                      child: Opacity(
+                                        opacity: 0.35 + 0.65 * _dotLift(i),
+                                        child: Container(
+                                          width: 6,
+                                          height: 6,
+                                          decoration: BoxDecoration(color: palette.muted, shape: BoxShape.circle),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// Each dot fades down and back up once a cycle, a sixth of a cycle after the one before it.
-  double _dotOpacity(int i) {
-    if (!_dots.isAnimating) return 0.7;
+  /// How far into its beat dot [i] is (0 resting, 1 brightest and 2 pt up): each dot peaks
+  /// at 40% of its turn on the move curve, 200 ms after the one before it, every 1.2 s
+  /// (`a44-dot` on the web). Still at 0.5 under reduced motion.
+  double _dotLift(int i) {
+    if (!_dots.isAnimating) return 0.5;
     final t = (_dots.value - i / 6) % 1.0;
-    final wave = t < 0.5 ? t * 2 : (1 - t) * 2;
-    return 0.35 + 0.65 * wave;
+    final wave = t < 0.4 ? t / 0.4 : (1 - t) / 0.6;
+    return Agent44Motion.move.transform(wave.clamp(0.0, 1.0));
   }
 }
 

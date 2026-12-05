@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:agent44/agent44.dart';
 import 'package:agent44/src/agent44.dart' show debugAgent44FailLoudly;
-import 'package:agent44/src/ui/common.dart' show ErrorView, KeySetupView;
+import 'package:agent44/src/ui/common.dart' show ErrorView, KeySetupView, LoadingView;
 import 'package:agent44/src/ui/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -744,7 +744,7 @@ void main() {
       findsOneWidget,
       reason: 'one chat, up while the list is still loading, whatever the taps',
     );
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LoadingView), findsOneWidget);
     expect(api.called('GET', '/v1/conversations/c1'), isEmpty);
 
     listed.complete();

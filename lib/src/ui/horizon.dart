@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'material.dart';
+import 'motion.dart';
 
 /// agent44's AI agent as drawn everywhere (the Horizon character, agent44-nextjs
 /// `components/horizon/`): a dark planet with a lit rim and two white eyes. Eyes always mean
@@ -9,11 +10,11 @@ import 'material.dart';
 /// Proportions match the web: an eye is 0.10 of the diameter wide (0.12 below 32), 1.85 times
 /// as tall, centres 2.9 eye widths apart, at 0.47 of the height (0.5 below 32).
 enum HorizonExpression {
-  /// Still, eyes open. (The web blinks; here a still face keeps the chat's frames idle,
-  /// which matters for battery and for apps' widget tests that wait for frames to settle.)
+  /// Still, eyes open. (Only the launcher blinks, [HorizonEyes]: a still face keeps the chat's
+  /// frames idle, which matters for battery.)
   idle,
 
-  /// The eyes slide side to side every 1.8 s: the AI agent is answering.
+  /// The eyes slide side to side every 1.8 s on the move curve: the AI agent is answering.
   scan,
 }
 
@@ -49,8 +50,7 @@ class HorizonAvatar extends StatefulWidget {
 class _HorizonAvatarState extends State<HorizonAvatar> with SingleTickerProviderStateMixin {
   late final AnimationController _clock = AnimationController(vsync: this, duration: _period);
 
-  Duration get _period =>
-      widget.expression == HorizonExpression.scan ? const Duration(milliseconds: 1800) : const Duration(milliseconds: 5500);
+  Duration get _period => widget.expression == HorizonExpression.scan ? Agent44Motion.scanLoop : Agent44Motion.blinkLoop;
 
   @override
   void didChangeDependencies() {
@@ -67,7 +67,7 @@ class _HorizonAvatarState extends State<HorizonAvatar> with SingleTickerProvider
   }
 
   void _sync({bool restart = false}) {
-    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final still = Agent44Motion.reduced(context);
     if (still || widget.expression != HorizonExpression.scan) {
       _clock.stop();
       _clock.value = 0;
@@ -91,7 +91,7 @@ class _HorizonAvatarState extends State<HorizonAvatar> with SingleTickerProvider
           size: Size.square(widget.size),
           painter: _AvatarPainter(
             planet: HorizonPlanet.from(widget.brand),
-            scan: widget.expression == HorizonExpression.scan && _clock.isAnimating ? math.sin(_clock.value * 2 * math.pi) : 0,
+            scan: widget.expression == HorizonExpression.scan && _clock.isAnimating ? horizonScan(_clock.value) : 0,
             blink: 1,
           ),
         ),
@@ -153,17 +153,71 @@ void paintHorizonEyes(Canvas canvas, Offset centre, double w, Color color, {doub
   }
 }
 
-/// The launcher's eyes: [color] on the brand colour. Still, like [HorizonExpression.idle].
-class HorizonEyes extends StatelessWidget {
-  const HorizonEyes({super.key, required this.color, required this.size});
+/// Where the scanning eyes are at [t] of their 1.8 s loop, from -1 (start) to 1 (end): there
+/// and back on the move curve, like the web's `horizon-scan`.
+double horizonScan(double t) {
+  final half = t < 0.5 ? t * 2 : 2 - t * 2;
+  return Agent44Motion.move.transform(half.clamp(0.0, 1.0)) * 2 - 1;
+}
+
+/// How open the eyes are at [t] of a 5.5 s blink: open, then shut to 10% at 95% of the
+/// cycle and open again (the web's `hero-blink`).
+double horizonBlink(double t) {
+  const closeAt = 0.95, half = 0.025;
+  final d = (t - closeAt).abs();
+  return d >= half ? 1 : 0.1 + 0.9 * (d / half);
+}
+
+/// The launcher's eyes: [color] on the brand colour. With [blink] they blink every 5.5 s,
+/// three times after they appear, then stay open: a launcher on screen for good never keeps
+/// the app's frames busy or its widget tests from settling. Still under reduced motion and
+/// while [Agent44Motion.animate] is off.
+class HorizonEyes extends StatefulWidget {
+  const HorizonEyes({super.key, required this.color, required this.size, this.blink = true});
 
   final Color color;
 
   /// The box the eyes sit in; each eye is a fifth of it wide.
   final double size;
+  final bool blink;
+
+  /// How many blinks it gives after appearing.
+  static const blinks = 3;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _EyesPainter(color, 1));
+  State<HorizonEyes> createState() => _HorizonEyesState();
+}
+
+class _HorizonEyesState extends State<HorizonEyes> with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(vsync: this, duration: Agent44Motion.blinkLoop * HorizonEyes.blinks);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!widget.blink || Agent44Motion.reduced(context)) {
+      _clock.stop();
+      _clock.value = 1;
+    } else if (_clock.value == 0 && !_clock.isAnimating) {
+      _clock.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: AnimatedBuilder(
+      animation: _clock,
+      builder: (context, _) => CustomPaint(
+        size: Size.square(widget.size),
+        painter: _EyesPainter(widget.color, _clock.isAnimating ? horizonBlink((_clock.value * HorizonEyes.blinks) % 1) : 1),
+      ),
+    ),
+  );
 }
 
 class _EyesPainter extends CustomPainter {
