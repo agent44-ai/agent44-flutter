@@ -4,6 +4,19 @@
 
 - Motion: the screens move a little, on the same timings as every agent44 messenger (agent44's `docs/sdk/motion.md`). New messages rise in (yours from below, the team's and Ana's with a slight fade and scale, a burst 40 ms apart), yours sits at 70% while it sends, the typing dots lift in turn, Ana's eyes scan on a smoother curve, quick replies rise in one after another, the Send button and launcher press and spring back, the launcher's eyes blink three times after it appears and its badge pops in, pushed screens come in from the side (iOS keeps its native push and swipe back), each tab's page rises in, and first loads show placeholder rows after 300 ms instead of a spinner. Under reduced motion nothing moves or scales. `Agent44Motion.animate = false` stills it all for widget tests.
 
+### Fixed
+
+- Tapping a quick reply greyed out every chip; now the tapped one stays and the others fade out.
+- The workspace logo showed a solid square while it loaded; it's now a placeholder that fades into the logo.
+
+## 0.7.1
+
+### Release
+
+- The repository, docs and release workflow moved to github.com/agent44-ai.
+
+### Added
+
 - `Agent44Launcher.onLeft`: whether the dashboard put the launcher on the left, as a plain bool, so apps on `package:material_ui` (the `flutter create` default since Flutter 3.50) can place it. The quick start now uses it, so the same code works in every app; `Agent44Launcher.location` is still there for `flutter/material` apps.
 - Every request names the SDK, its version and the device's OS in `X-A44-SDK` (`flutter`), `X-A44-SDK-Version` and `X-A44-Platform` (`ios` or `android`), the same three headers every agent44 SDK sends. agent44 shows them as the app's "SDK versions in use" and stores them on the contact (`sdk`, `sdk_version`, `platform`).
 - Sign-in tokens: `Agent44User.token` proves the user with the workspace's sign-in provider (Firebase Auth, Supabase Auth, OpenID Connect), sent as `X-A44-User-Token` and `user_token` in `/v1/identify`; either it or `signature` is enough. `Agent44.updateUserToken` replaces it when the provider refreshes it. `configure`'s `onTokenExpired` is asked for a fresh token when agent44 answers 401 `identity_token_expired`: requests refused at the same time share one call, and each is sent again once (a message keeps its `client_id`).
@@ -14,8 +27,6 @@
 
 ### Fixed
 
-- Tapping a quick reply greyed out every chip; now the tapped one stays and the others fade out.
-- The workspace logo showed a solid square while it loaded; it's now a placeholder that fades into the logo.
 - Confirm cards tell screen readers how it went (working on it, done, didn't work, cancelled, expired) when their status changes, and no longer read out every finished card when the chat opens.
 - Ask AI answers draw `inline code` without its backticks, and list each cited article once under Sources.
 - Picker buttons, quick replies and fields use the chat's ink and card colours, so their labels read at 4.5:1 or more in dark mode whatever the brand colour.
