@@ -305,17 +305,22 @@ class ChangelogCard extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(16),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: ColoredBox(
-                        color: palette.chip,
-                        child: LayoutBuilder(
-                          builder: (context, box) {
-                            final url = media.resolve(src, width: box.maxWidth, pixelRatio: MediaQuery.devicePixelRatioOf(context));
-                            return url == null
-                                ? const SizedBox.shrink()
-                                : Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink());
-                          },
+                    // 16:9 on a phone; on a tablet's wide column, no taller than 280 so the
+                    // picture doesn't fill the screen (cropped, like a banner).
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 280),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: ColoredBox(
+                          color: palette.chip,
+                          child: LayoutBuilder(
+                            builder: (context, box) {
+                              final url = media.resolve(src, width: box.maxWidth, pixelRatio: MediaQuery.devicePixelRatioOf(context));
+                              return url == null
+                                  ? const SizedBox.shrink()
+                                  : Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink());
+                            },
+                          ),
                         ),
                       ),
                     ),

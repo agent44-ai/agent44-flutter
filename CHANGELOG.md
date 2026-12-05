@@ -1,3 +1,16 @@
+## Unreleased
+
+### Fixed
+
+- A phone held sideways with the keyboard up: the chat and Ask AI drop their top bar so the message box and Send fit above the keyboard (Send was behind the keyboard on Android, and debug builds showed an overflow stripe on iOS).
+- Help shows its title bar and close button, inside the safe area, while it first loads (the placeholder rows drew under the status bar).
+- A picked photo shows its thumbnail in the message box, and a picker's file name ("image_picker_…") shows as "Photo".
+- A push or link for a conversation that no longer exists says so and offers the user's conversations, with no Retry or message box.
+- Android: no grey strip behind the status bar on the SDK's screens.
+- Tablets: the newest update's picture on Updates is at most 280 high, not most of the screen.
+- The conversation list opened from the chat has a back arrow at the start instead of the close button.
+- iOS push: with the README's `firebase_messaging` recipe, a tap now opens the conversation and pushes in the foreground reach `handleForegroundPush`. The fix is on agent44's side (its APNs pushes now carry `gcm.message_id`), so apps don't need a new version of the SDK for it.
+
 ## 0.8.0
 
 ### Added

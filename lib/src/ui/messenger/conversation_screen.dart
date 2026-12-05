@@ -6,6 +6,7 @@ import 'package:flutter/semantics.dart' show SemanticsService;
 
 import '../../api/conversations_api.dart' show ConversationsApi;
 import '../../client.dart';
+import '../../core/exceptions.dart' show Agent44Exception;
 import '../../messenger/outbox.dart';
 import '../../models/conversation.dart';
 import '../../models/events.dart';
@@ -835,6 +836,10 @@ class _ConversationScreenState extends State<ConversationScreen> {
     ];
 
     final card = TeamCard(settings: settings);
+    // A phone sideways with the keyboard up has room for the messages and the message box only:
+    // the top bar and, in an empty chat, the team card step aside until the keyboard closes.
+    final crowded = keyboardCrowded(context);
+    final gone = _loadError is Agent44Exception && (_loadError as Agent44Exception).isNotFound && _messages.isEmpty;
     final Widget body;
     if (_loadError == null && !(_loading && _messages.isEmpty) && (entries.isNotEmpty || footer.isNotEmpty)) {
       body = ChatThread(
@@ -852,7 +857,18 @@ class _ConversationScreenState extends State<ConversationScreen> {
       );
     } else {
       final Widget state;
-      if (_loadError != null && _messages.isEmpty) {
+      if (gone) {
+        // A push or link for a conversation that was deleted: say so, and offer the user's
+        // conversations, not a retry and a message box that would write into nothing.
+        state = EmptyView(
+          glyph: Glyphs.chats,
+          message: scope.describe(_loadError!),
+          action: FilledButton.tonal(
+            onPressed: () => scope.push(context, const ConversationListScreen(back: true)),
+            child: Text(strings.history),
+          ),
+        );
+      } else if (_loadError != null && _messages.isEmpty) {
         state = ErrorView(
           error: _loadError!,
           onRetry: () {
@@ -865,12 +881,14 @@ class _ConversationScreenState extends State<ConversationScreen> {
       } else {
         state = _EmptyChat(settings: settings);
       }
-      body = Column(
-        children: [
-          Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 0), child: card),
-          Expanded(child: state),
-        ],
-      );
+      body = crowded
+          ? const SizedBox.shrink()
+          : Column(
+              children: [
+                Padding(padding: const EdgeInsets.fromLTRB(16, 4, 16, 0), child: card),
+                Expanded(child: state),
+              ],
+            );
     }
 
     final palette = MessengerPalette.of(context);
@@ -885,22 +903,23 @@ class _ConversationScreenState extends State<ConversationScreen> {
             const Positioned(left: 0, top: 0, right: 0, height: 440, child: BrandDots()),
             Column(
               children: [
-                ChatTopBar(
-                  actions: [
-                    if (settings != null && settings.showHelp && help != null)
+                if (!crowded)
+                  ChatTopBar(
+                    actions: [
+                      if (settings != null && settings.showHelp && help != null)
+                        MessengerRoundButton(
+                          glyph: Glyphs.search,
+                          tooltip: strings.searchHelpTooltip,
+                          // "Send us a message" in the search comes back here.
+                          onPressed: () => scope.push(context, HelpSearchScreen(onContactTeam: (search) => Navigator.of(search).pop())),
+                        ),
                       MessengerRoundButton(
-                        glyph: Glyphs.search,
-                        tooltip: strings.searchHelpTooltip,
-                        // "Send us a message" in the search comes back here.
-                        onPressed: () => scope.push(context, HelpSearchScreen(onContactTeam: (search) => Navigator.of(search).pop())),
+                        glyph: Glyphs.chats,
+                        tooltip: strings.history,
+                        onPressed: () => scope.push(context, const ConversationListScreen(back: true)),
                       ),
-                    MessengerRoundButton(
-                      glyph: Glyphs.chats,
-                      tooltip: strings.history,
-                      onPressed: () => scope.push(context, const ConversationListScreen()),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
                 Expanded(
                   child: MediaQuery.removePadding(context: context, removeTop: true, removeBottom: true, child: body),
                 ),
@@ -911,7 +930,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
                     onChoose: _busyEntry == null ? (choice) => _choose(quickRepliesEntry, quickReplies, choice) : null,
                     chosen: _busyEntry == quickRepliesEntry.id ? _chosenChip : null,
                   ),
-                Composer(onSend: _queue, initialText: widget.initialMessage),
+                if (!gone) Composer(onSend: _queue, initialText: widget.initialMessage),
               ],
             ),
           ],
