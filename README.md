@@ -906,7 +906,7 @@ To show a help article, changelog entry or post in your own screen, use `DocView
 
 ### Versions and deprecation
 
-The SDK uses semantic versioning. Before 1.0, a minor release (0.6 → 0.7) may break your code and a patch release (0.7.0 → 0.7.1) never does, so `^0.7.0` gets every safe update.
+The SDK uses semantic versioning. From 1.0, minor (1.0 → 1.1) and patch (1.0.0 → 1.0.1) releases never break your code; only a major release (1.x → 2.0) may. `^1.0.0` gets every safe update.
 
 Every released minor version keeps working against the agent44 API for **at least 12 months after the next minor version ships**, so apps already on people's phones don't break when you update. A version is marked deprecated in the [CHANGELOG](CHANGELOG.md) and here at least 90 days before it stops being supported. Fixes go into the latest minor version.
 
