@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../models/help.dart';
+import '../common.dart';
 import '../material.dart';
 import '../material_fallback.dart';
 import '../messenger/messenger_style.dart';
@@ -129,7 +130,8 @@ class _AskAiScreenState extends State<AskAiScreen> {
     return BrandBackdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: BrandBackdrop.appBar(context, title: Text(strings.askAi)),
+        // Sideways with the keyboard up, the question box needs the room more than the title does.
+        appBar: keyboardCrowded(context) ? null : BrandBackdrop.appBar(context, title: Text(strings.askAi)),
         body: Column(
           children: [
             Expanded(

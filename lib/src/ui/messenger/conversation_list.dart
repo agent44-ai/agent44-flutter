@@ -9,16 +9,26 @@ import 'messenger_style.dart';
 
 /// All the user's conversations, on a page of their own.
 class ConversationListScreen extends StatelessWidget {
-  const ConversationListScreen({super.key});
+  const ConversationListScreen({super.key, this.back = false});
+
+  /// Opened from another SDK screen (the chat): a back arrow at the start instead of the
+  /// close button at the end, like a help collection's page.
+  final bool back;
 
   @override
-  Widget build(BuildContext context) => Scaffold(backgroundColor: MessengerPalette.of(context).page, body: const ConversationListView());
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: MessengerPalette.of(context).page,
+    body: ConversationListView(back: back),
+  );
 }
 
 /// The messenger's messages tab: the user's conversations, today's then earlier ones,
 /// and an "Ask a question" button that starts a new one.
 class ConversationListView extends StatefulWidget {
-  const ConversationListView({super.key, this.settings, this.revision = 0, this.onChanged});
+  const ConversationListView({super.key, this.settings, this.revision = 0, this.onChanged, this.back = false});
+
+  /// A back arrow at the start of the title instead of the close button (see [ConversationListScreen.back]).
+  final bool back;
 
   /// The workspace's settings, for its name on conversations without a subject.
   /// Default: the scope's.
@@ -88,7 +98,9 @@ class _ConversationListViewState extends State<ConversationListView> {
         bottom: false,
         child: Column(
           children: [
-            MessengerColumn(child: MessengerTitleBar(title: scope.strings.messengerTitle)),
+            MessengerColumn(
+              child: MessengerTitleBar(title: scope.strings.messengerTitle, back: widget.back),
+            ),
             Expanded(
               child: Stack(
                 children: [

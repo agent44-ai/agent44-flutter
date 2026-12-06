@@ -339,3 +339,8 @@ String shortTime(DateTime time, Agent44Strings strings, {DateTime? now}) {
   if (diff.inDays < 2) return strings.yesterday;
   return strings.shortDate(local.day, local.month, year: local.year == current.year ? null : local.year);
 }
+
+/// Whether the keyboard leaves too little room for a screen's top bar: it's up and the window
+/// is short (a phone sideways). The chat and Ask AI then drop their top bar so the message box
+/// and Send fit above the keyboard; it comes back when the keyboard closes.
+bool keyboardCrowded(BuildContext context) => MediaQuery.viewInsetsOf(context).bottom > 0 && MediaQuery.sizeOf(context).height < 500;

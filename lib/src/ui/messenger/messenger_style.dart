@@ -146,8 +146,12 @@ class MessengerPalette {
   }
 
   /// Dark status-bar icons on a light page, light ones on a dark page.
+  /// The status bar's icons for the page, over no scrim: the backdrop runs on under the status bar
+  /// (Android's default translucent scrim showed as a grey strip above the screens).
   SystemUiOverlayStyle get overlay =>
-      ThemeData.estimateBrightnessForColor(page) == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+      (ThemeData.estimateBrightnessForColor(page) == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+        statusBarColor: const Color(0x00000000),
+      );
 }
 
 /// How the messenger lays out its content: [compact] on phones, [wide] beside the
@@ -202,8 +206,11 @@ class MessengerColumn extends StatelessWidget {
 
 /// A tab's large title ("Messages", "Help"…) with the close button at the end.
 class MessengerTitleBar extends StatelessWidget {
-  const MessengerTitleBar({super.key, required this.title});
+  const MessengerTitleBar({super.key, required this.title, this.back = false});
   final String title;
+
+  /// A screen pushed from another SDK screen: a back arrow before the title, no close button.
+  final bool back;
 
   @override
   Widget build(BuildContext context) {
@@ -215,6 +222,7 @@ class MessengerTitleBar extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 44),
         child: Row(
           children: [
+            if (back) ...[const MessengerBackButton(), const SizedBox(width: 12)],
             Expanded(
               child: Semantics(
                 header: true,
@@ -232,9 +240,30 @@ class MessengerTitleBar extends StatelessWidget {
                 ),
               ),
             ),
-            const MessengerCloseButton(),
+            if (!back) const MessengerCloseButton(),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// A grey round back arrow (pointing to the start edge), for screens pushed from another SDK screen.
+class MessengerBackButton extends StatelessWidget {
+  const MessengerBackButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Navigator.of(context).canPop()) return const SizedBox.shrink();
+    final palette = MessengerPalette.of(context);
+    return SizedBox.square(
+      dimension: 44,
+      child: IconButton(
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        style: IconButton.styleFrom(backgroundColor: palette.chip, foregroundColor: palette.text, shape: const CircleBorder()),
+        // The chevron points to the end edge: turned round, it points back (left, or right in RTL).
+        icon: Transform.flip(flipX: Directionality.of(context) == TextDirection.ltr, child: const GlyphIcon(Glyphs.chevronRight, size: 20)),
+        onPressed: () => Navigator.of(context).maybePop(),
       ),
     );
   }

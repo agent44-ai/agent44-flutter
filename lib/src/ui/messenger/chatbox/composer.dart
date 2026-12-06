@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/services.dart' show PlatformException;
 
 import '../../../api/conversations_api.dart';
@@ -30,8 +32,12 @@ class Composer extends StatefulWidget {
 }
 
 class _Pending {
-  _Pending(this.name);
+  _Pending(this.name, {this.preview});
   final String name;
+
+  /// A picked picture's bytes: its thumbnail in the chip (image pickers name files like
+  /// "image_picker_3F2A…", which says nothing to the user).
+  final Uint8List? preview;
   String? id;
   bool failed = false;
 
@@ -106,7 +112,7 @@ class _ComposerState extends State<Composer> {
       setState(() => _setError(scope.strings.attachmentLimit, _limitReached));
       return;
     }
-    final pending = _Pending(name);
+    final pending = _Pending(name, preview: file != null && file.contentType.startsWith('image/') ? file.bytes : null);
     final refused = file == null
         ? scope.strings.attachmentTooLarge
         : !ConversationsApi.allowedTypes.contains(file.contentType)
@@ -236,7 +242,9 @@ class _ComposerState extends State<Composer> {
                         for (final p in _pending)
                           InputChip(
                             visualDensity: VisualDensity.compact,
-                            avatar: p.id == null && !p.failed
+                            avatar: p.preview != null && !p.failed
+                                ? _Thumbnail(bytes: p.preview!, uploading: p.id == null)
+                                : p.id == null && !p.failed
                                 ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                                 : GlyphIcon(
                                     p.failed ? Glyphs.alert : Glyphs.check,
@@ -244,7 +252,10 @@ class _ComposerState extends State<Composer> {
                                     color: p.failed ? theme.colorScheme.error : palette.brandText,
                                     strokeWidth: 2,
                                   ),
-                            label: Text(p.name, overflow: TextOverflow.ellipsis),
+                            label: Text(
+                              p.preview != null && p.name.startsWith('image_picker_') ? strings.attachPhoto : p.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             deleteIcon: const GlyphIcon(Glyphs.close, size: 16),
                             onDeleted: () => _remove(p),
                           ),
@@ -324,4 +335,33 @@ class _SendButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A picked picture in its chip, dimmed under a spinner while it uploads.
+class _Thumbnail extends StatelessWidget {
+  const _Thumbnail({required this.bytes, required this.uploading});
+  final Uint8List bytes;
+  final bool uploading;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 24,
+    height: 24,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            cacheWidth: 96,
+            gaplessPlayback: true,
+            opacity: AlwaysStoppedAnimation(uploading ? 0.5 : 1),
+          ),
+        ),
+        if (uploading) const Padding(padding: EdgeInsets.all(5), child: CircularProgressIndicator(strokeWidth: 2)),
+      ],
+    ),
+  );
 }

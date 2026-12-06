@@ -97,7 +97,9 @@ void main() {
     expect(gate.uploads.single.filename, 'IMG_1.jpg');
     expect(gate.uploads.single.contentType.mimeType, 'image/jpeg');
     expect(chip('IMG_1.jpg'), findsOneWidget);
-    expect(find.descendant(of: chip('IMG_1.jpg'), matching: glyph(Glyphs.check)), findsOneWidget);
+    // A picked photo shows as its thumbnail once uploaded (no tick: the picture says what it is).
+    expect(find.descendant(of: chip('IMG_1.jpg'), matching: find.byType(Image)), findsOneWidget);
+    expect(find.descendant(of: chip('IMG_1.jpg'), matching: find.byType(CircularProgressIndicator)), findsNothing);
     expect(sendButton(tester).onPressed, isNotNull, reason: 'an attachment alone can be sent');
 
     await tester.tap(send);
@@ -163,6 +165,14 @@ void main() {
     expect(sent.single.ids, ['att2']);
   });
 
+  testWidgets('a photo named by the picker (image_picker_…) shows as "Photo"', (tester) async {
+    await start(tester);
+    photo('image_picker_3F2A1B.jpg');
+    await attach(tester, 'Photo');
+    expect(chip('Photo'), findsOneWidget);
+    expect(find.textContaining('image_picker_'), findsNothing);
+  });
+
   testWidgets('send waits for uploads to finish', (tester) async {
     await start(tester);
     gate.hold = Completer<void>();
@@ -178,7 +188,8 @@ void main() {
 
     gate.hold!.complete();
     await pumpFrames(tester);
-    expect(find.descendant(of: chip('slow.jpg'), matching: glyph(Glyphs.check)), findsOneWidget);
+    expect(find.descendant(of: chip('slow.jpg'), matching: find.byType(CircularProgressIndicator)), findsNothing);
+    expect(find.descendant(of: chip('slow.jpg'), matching: find.byType(Image)), findsOneWidget);
     expect(sendButton(tester).onPressed, isNotNull);
     await tester.tap(send);
     await pumpFrames(tester);

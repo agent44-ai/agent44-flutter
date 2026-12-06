@@ -94,13 +94,12 @@ class _HelpCenterViewState extends State<HelpCenterView> {
     return FutureBuilder<_HelpHome?>(
       future: _future,
       builder: (context, snapshot) {
-        // Until the help center first loads, only a spinner on the backdrop: no title bar
-        // or search field that would sit over an empty page.
-        if (!snapshot.hasError && snapshot.connectionState != ConnectionState.done && !snapshot.hasData) {
-          return const BrandBackdrop(child: LoadingView());
-        }
+        // Until the help center first loads: the title bar (and its close button) in place, inside
+        // the safe area, with placeholder rows under it. No search field over an empty page.
         final Widget body;
-        if (snapshot.hasError) {
+        if (!snapshot.hasError && snapshot.connectionState != ConnectionState.done && !snapshot.hasData) {
+          body = const LoadingView();
+        } else if (snapshot.hasError) {
           body = ErrorView(error: snapshot.error!, onRetry: _reload);
         } else if (snapshot.data == null) {
           body = EmptyView(glyph: Glyphs.document, message: strings.noResults);
