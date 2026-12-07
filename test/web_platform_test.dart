@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:agent44/agent44.dart';
 import 'package:agent44/src/client.dart' show noKeyProblem;
 import 'package:agent44/src/core/device_context.dart' show webBrowser;
 import 'package:agent44/src/core/platform.dart';
 import 'package:agent44/src/ui/common.dart' show WebPageWidth;
+import 'package:agent44/src/ui/messenger/messenger_style.dart' show MessengerCloseButton;
 import 'package:agent44/src/ui/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -163,5 +166,32 @@ void main() {
 
     expect(await widthOn('web'), WebPageWidth.maxWidth);
     expect(await widthOn('ios'), 1400, reason: 'tablets keep their own layout');
+  });
+
+  testWidgets('in a wide browser window the close button moves to the window corner', (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    debugRuntimePlatform = 'web';
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(navigatorKey: navigator, home: const SizedBox()));
+    unawaited(
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const WebPageWidth(
+            child: Scaffold(
+              body: Align(alignment: Alignment.topLeft, child: MessengerCloseButton()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final buttons = find.byType(IconButton);
+    expect(buttons, findsOneWidget, reason: 'one close button, not one in the column as well');
+    expect(tester.getTopRight(buttons).dx, 1400 - 24);
+    await tester.tap(buttons);
+    await tester.pumpAndSettle();
+    expect(find.byType(WebPageWidth), findsNothing);
   });
 }

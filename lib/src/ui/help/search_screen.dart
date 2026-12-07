@@ -113,7 +113,7 @@ class _HelpSearchScreenState extends State<HelpSearchScreen> {
     final palette = MessengerPalette.of(context);
     final gutter = MessengerLayout.of(context).gutter;
     return Scaffold(
-      backgroundColor: palette.page,
+      backgroundColor: pageBackground(context),
       body: AnnotatedRegion(
         value: palette.overlay,
         child: BrandBackdrop(

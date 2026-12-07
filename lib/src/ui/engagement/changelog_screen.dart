@@ -16,7 +16,7 @@ class ChangelogScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: MessengerPalette.of(context).page,
+    backgroundColor: pageBackground(context),
     body: AnnotatedRegion(value: MessengerPalette.of(context).overlay, child: const ChangelogView()),
   );
 }

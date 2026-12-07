@@ -217,7 +217,7 @@ class _MessengerScreenState extends State<MessengerScreen> {
   Widget build(BuildContext context) {
     final palette = MessengerPalette.of(context);
     return Scaffold(
-      backgroundColor: palette.page,
+      backgroundColor: pageBackground(context),
       body: AnnotatedRegion(
         // The tab bar's colour runs on under Android's navigation bar, not a black strip.
         value: palette.overlay.copyWith(
@@ -272,6 +272,29 @@ class _MessengerScreenState extends State<MessengerScreen> {
                         ),
                     ],
                   );
+                  if (wide && WebPageScope.maybeOf(context) != null) {
+                    // A wide browser window: the tabs float in a bar at the bottom, over
+                    // the pages, which keep room for it below their content.
+                    final media = MediaQuery.of(context);
+                    return Stack(
+                      children: [
+                        Positioned.fill(
+                          child: MediaQuery(
+                            data: media.copyWith(padding: media.padding.copyWith(bottom: media.padding.bottom + _FloatingTabBar.clearance)),
+                            child: pages,
+                          ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 20 + media.padding.bottom,
+                          child: Center(
+                            child: _FloatingTabBar(tabs: tabs, current: current, unread: _unread!, onSelect: _select),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
                   if (wide) {
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -376,8 +399,6 @@ class _NavigationRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = MessengerPalette.of(context);
-    final strings = Agent44Scope.of(context).strings;
-    final theme = Theme.of(context);
     final ltr = Directionality.of(context) == TextDirection.ltr;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -398,51 +419,109 @@ class _NavigationRail extends StatelessWidget {
                 for (final tab in tabs)
                   ValueListenableBuilder<int>(
                     valueListenable: unread,
-                    builder: (context, unread, _) {
-                      final selected = tab == current;
-                      final color = selected ? palette.onBrandTint : palette.muted;
-                      final (icon, label) = _tabLook(tab, strings);
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Semantics(
-                          button: true,
-                          selected: selected,
-                          label: _tabSemanticsLabel(tab, label, unread, strings),
-                          excludeSemantics: true,
-                          child: Material(
-                            color: selected ? palette.brandTint : Colors.transparent,
-                            borderRadius: BorderRadius.circular(14),
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: () => onSelect(tab),
-                              // At least 58 high; large text makes it taller.
-                              child: Container(
-                                width: 72,
-                                constraints: const BoxConstraints(minHeight: 58),
-                                padding: const EdgeInsets.symmetric(vertical: 6),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    _TabIcon(tab: tab, glyph: icon, size: 22, color: color, unread: unread),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.labelMedium?.copyWith(color: color, fontSize: 11, fontWeight: FontWeight.w600),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+                    builder: (context, unread, _) => Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: _TabTile(tab: tab, selected: tab == current, unread: unread, onSelect: onSelect),
+                    ),
                   ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A tab in [_NavigationRail] and [_FloatingTabBar]: its icon over its label, on a
+/// faint brand-colour block when [selected].
+class _TabTile extends StatelessWidget {
+  const _TabTile({required this.tab, required this.selected, required this.unread, required this.onSelect});
+  final MessengerTab tab;
+  final bool selected;
+  final int unread;
+  final ValueChanged<MessengerTab> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = MessengerPalette.of(context);
+    final strings = Agent44Scope.of(context).strings;
+    final theme = Theme.of(context);
+    final color = selected ? palette.onBrandTint : palette.muted;
+    final (icon, label) = _tabLook(tab, strings);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: _tabSemanticsLabel(tab, label, unread, strings),
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? palette.brandTint : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => onSelect(tab),
+          // At least 58 high; large text makes it taller.
+          child: Container(
+            width: 72,
+            constraints: const BoxConstraints(minHeight: 58),
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _TabIcon(tab: tab, glyph: icon, size: 22, color: color, unread: unread),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(color: color, fontSize: 11, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The messenger's tabs in a wide browser window: a rounded bar floating at the bottom
+/// of the window, over the page.
+class _FloatingTabBar extends StatelessWidget {
+  const _FloatingTabBar({required this.tabs, required this.current, required this.unread, required this.onSelect});
+  final List<MessengerTab> tabs;
+  final MessengerTab current;
+
+  /// For the messages tab's badge.
+  final ValueListenable<int> unread;
+  final ValueChanged<MessengerTab> onSelect;
+
+  /// The room pages keep below their content for the bar: its height and the gap under it.
+  static const clearance = 96.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = MessengerPalette.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.card,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: palette.border),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 24, offset: const Offset(0, 8))],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: ValueListenableBuilder<int>(
+          valueListenable: unread,
+          builder: (context, unread, _) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (i, tab) in tabs.indexed) ...[
+                if (i > 0) const SizedBox(width: 4),
+                _TabTile(tab: tab, selected: tab == current, unread: unread, onSelect: onSelect),
+              ],
+            ],
           ),
         ),
       ),

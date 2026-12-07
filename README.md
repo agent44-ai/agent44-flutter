@@ -642,7 +642,7 @@ The SDK takes the key for the platform it runs on, else `publicKey`.
 **What's different in a browser**
 
 - **Help articles** are drawn in your app from the article's content, with "Was this helpful?" under them, instead of in a web view. Links to other articles open in the app, your help center's contact link opens the chat, and other links open in a new tab.
-- **Wide windows:** the SDK's screens are held to 640 px and centred, with the messenger's side rail from 600 px.
+- **Wide windows:** the SDK's screens are held to 640 px and centred; the brand gradient, the dots and the close button span the window, and the messenger's tabs float in a rounded bar at the bottom.
 - **No push notifications:** `setPushToken` does nothing, and in-app messages never offer to turn notifications on.
 - **No update prompts:** a website has no store page, so agent44 sends no force or recommended update to a Web app. What's New still shows after your app's version changes (from `version` in `pubspec.yaml`, which Flutter writes to `version.json`).
 - **Device details:** the platform is `web`, and the device model is the browser and its OS (`Chrome 131 on macOS`). There's no OS version.

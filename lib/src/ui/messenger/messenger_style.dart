@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/links.dart' show poweredByUrl;
 import '../../models/messenger.dart';
-import '../common.dart' show decodeSize;
+import '../common.dart' show WebPageScope, decodeSize, pageBackground;
 import '../glyphs.dart';
 import '../motion.dart';
 import '../material.dart';
@@ -270,12 +270,39 @@ class MessengerBackButton extends StatelessWidget {
 }
 
 /// A grey round button that closes the messenger (or goes back from a screen it
-/// opened). Nothing when there's nowhere to go back to.
-class MessengerCloseButton extends StatelessWidget {
+/// opened). Nothing when there's nowhere to go back to. In a wide browser window
+/// ([WebPageScope]) it stands aside for the one in the window's corner.
+class MessengerCloseButton extends StatefulWidget {
   const MessengerCloseButton({super.key});
 
   @override
+  State<MessengerCloseButton> createState() => _MessengerCloseButtonState();
+}
+
+class _MessengerCloseButtonState extends State<MessengerCloseButton> {
+  /// The window this button counted itself in with.
+  WebPageScope? _counted;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = WebPageScope.maybeOf(context);
+    final wanted = scope != null && Navigator.of(context).canPop() ? scope : null;
+    if (wanted?.countCloseButton == _counted?.countCloseButton) return;
+    _counted?.countCloseButton(-1);
+    wanted?.countCloseButton(1);
+    _counted = wanted;
+  }
+
+  @override
+  void dispose() {
+    _counted?.countCloseButton(-1);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_counted != null || WebPageScope.maybeOf(context) != null) return const SizedBox.shrink();
     if (!Navigator.of(context).canPop()) return const SizedBox.shrink();
     final palette = MessengerPalette.of(context);
     return SizedBox.square(
@@ -715,7 +742,7 @@ class BrandBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: MessengerPalette.of(context).page,
+    color: pageBackground(context),
     child: Stack(
       fit: StackFit.expand,
       children: [
@@ -743,6 +770,8 @@ class BrandGradient extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // In a wide browser window the window draws it, across its whole width.
+    if (WebPageScope.maybeOf(context) != null) return const SizedBox.shrink();
     final palette = MessengerPalette.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     return IgnorePointer(
@@ -869,6 +898,8 @@ class _BrandDotsState extends State<BrandDots> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    // In a wide browser window the window draws them, across its whole width.
+    if (WebPageScope.maybeOf(context) != null) return const SizedBox.shrink();
     final palette = MessengerPalette.of(context);
     final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
     Widget paint(List<_DotLayer> layers) => RepaintBoundary(
