@@ -66,6 +66,24 @@ jobs:
           flutter pub get
           flutter build apk --debug
 
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build the example app for the web
+        working-directory: example
+        run: |
+          flutter pub get
+          flutter build web
+      # The core on a real browser (dart2js): what dart:io can't do there shows up here.
+      - run: flutter pub get
+      - run: flutter test --platform chrome test/web_platform_test.dart test/core_test.dart
+
   ios:
     runs-on: macos-latest
     timeout-minutes: 30

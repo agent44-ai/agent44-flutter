@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
 
 import '../core/exceptions.dart';
+import '../core/platform.dart';
 import 'glyphs.dart';
 import 'material.dart';
+import 'messenger/messenger_style.dart' show MessengerPalette;
 import 'motion.dart';
 import 'scope.dart';
 import 'strings.dart';
@@ -344,3 +346,42 @@ String shortTime(DateTime time, Agent44Strings strings, {DateTime? now}) {
 /// is short (a phone sideways). The chat and Ask AI then drop their top bar so the message box
 /// and Send fit above the keyboard; it comes back when the keyboard closes.
 bool keyboardCrowded(BuildContext context) => MediaQuery.viewInsetsOf(context).bottom > 0 && MediaQuery.sizeOf(context).height < 500;
+
+/// An SDK screen in a wide browser window (a Flutter web build): held to a readable
+/// width and centred, on the screen's page colour, as if the window were a phone's
+/// width. On iOS and Android, and in narrow windows, [child] as it is.
+class WebPageWidth extends StatelessWidget {
+  const WebPageWidth({super.key, required this.child});
+  final Widget child;
+
+  /// The widest an SDK screen gets on the web.
+  static const maxWidth = 640.0;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isWebPlatform) return child;
+    final media = MediaQuery.of(context);
+    if (media.size.width <= maxWidth + 48) return child;
+    final palette = MessengerPalette.of(context);
+    return ColoredBox(
+      color: palette.page,
+      child: Center(
+        child: Container(
+          width: maxWidth + 2,
+          // A hairline each side, so the screen's own backdrop ends on an edge.
+          decoration: BoxDecoration(
+            border: BorderDirectional(
+              start: BorderSide(color: palette.border),
+              end: BorderSide(color: palette.border),
+            ),
+          ),
+          // Screens that size themselves from the window see the column instead.
+          child: MediaQuery(
+            data: media.copyWith(size: Size(maxWidth, media.size.height)),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}

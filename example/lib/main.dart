@@ -1,6 +1,7 @@
 // Every agent44 feature in one app. Run with your app's public SDK keys:
 //
 //   flutter run --dart-define=A44_KEY_IOS=a44_pub_… --dart-define=A44_KEY_ANDROID=a44_pub_…
+//   flutter run -d chrome --dart-define=A44_KEY_WEB=a44_pub_…   (a Web app's key)
 //
 // Push notifications need firebase_messaging; see the README's recipe.
 import 'dart:async';
@@ -16,6 +17,8 @@ Future<void> main() async {
   await Agent44.configure(
     publicKeyIos: const String.fromEnvironment('A44_KEY_IOS'),
     publicKeyAndroid: const String.fromEnvironment('A44_KEY_ANDROID'),
+    // A Web app's key from Settings › Apps, for `flutter run -d chrome`.
+    publicKeyWeb: const String.fromEnvironment('A44_KEY_WEB'),
     navigatorKey: navigatorKey,
     apiBaseUrl: const bool.hasEnvironment('A44_API_URL') ? Uri.parse(const String.fromEnvironment('A44_API_URL')) : null,
     // Opens every new chat: a greeting, then a question with buttons.

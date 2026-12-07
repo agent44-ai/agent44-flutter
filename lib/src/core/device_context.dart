@@ -1,10 +1,10 @@
-import 'dart:io' show Platform;
 import 'dart:ui' show PlatformDispatcher;
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../version.dart';
+import 'platform.dart';
 
 /// What the SDK knows about the device and app, sent as contact attributes (shown
 /// under "Device and app" in the inbox) and as `platform` / `app_version` for help
@@ -21,14 +21,16 @@ class DeviceContext {
     this.bundleId,
   });
 
-  /// `ios` or `android`: the server's targeting and AI agent read these, never "flutter".
+  /// `ios`, `android` or `web` (a Flutter web build): the server's targeting and AI
+  /// agent read these, never "flutter".
   final String platform;
 
   /// The marketing version (`CFBundleShortVersionString` / `versionName`), e.g. `4.2.1`.
   final String? appVersion;
   final String? build;
 
-  /// The system version: iOS's `systemVersion` (`17.4.1`), Android's release (`14`).
+  /// The system version: iOS's `systemVersion` (`17.4.1`), Android's release (`14`);
+  /// null on the web, where browsers don't tell it reliably.
   final String? osVersion;
 
   /// Android's API level (`Build.VERSION.SDK_INT`, e.g. `34`); null on iOS. Sent to
@@ -40,6 +42,9 @@ class DeviceContext {
   final String? bundleId;
 
   bool get isIOS => platform == 'ios';
+
+  /// A Flutter web build, in a browser: no push, no store page.
+  bool get isWeb => platform == 'web';
 
   /// Attribute names the dashboard already labels (lib/contacts/segments.ts).
   Map<String, Object> toAttributes() => {
@@ -58,7 +63,8 @@ class DeviceContext {
 
   /// Reads the running app and device. Never throws: what can't be read is left out.
   static Future<DeviceContext> load() async {
-    final platform = Platform.isIOS ? 'ios' : 'android';
+    final os = runtimePlatform();
+    final platform = os == 'ios' || os == 'web' ? os : 'android';
     String? appVersion, build, bundleId, osVersion, model;
     int? apiLevel;
     try {
@@ -69,11 +75,14 @@ class DeviceContext {
     } catch (_) {}
     try {
       final plugin = DeviceInfoPlugin();
-      if (Platform.isIOS) {
+      if (os == 'web') {
+        final web = await plugin.webBrowserInfo;
+        model = webBrowser(web.browserName.name, web.userAgent);
+      } else if (os == 'ios') {
         final ios = await plugin.iosInfo;
         osVersion = ios.systemVersion;
         model = ios.modelName.isNotEmpty ? ios.modelName : ios.utsname.machine;
-      } else if (Platform.isAndroid) {
+      } else if (os == 'android') {
         final android = await plugin.androidInfo;
         osVersion = android.version.release;
         apiLevel = android.version.sdkInt;
@@ -91,6 +100,49 @@ class DeviceContext {
       bundleId: bundleId,
     );
   }
+}
+
+/// A Flutter web build's `device_model`: the browser, its major version and its OS
+/// (`Chrome 131 on macOS`), from `device_info_plus`'s browser name and the user agent.
+/// Unknown parts are left out; null when the browser isn't known.
+String? webBrowser(String browserName, String? userAgent) {
+  final ua = userAgent ?? '';
+  final browser = switch (browserName) {
+    'chrome' => 'Chrome',
+    'edge' => 'Edge',
+    'firefox' => 'Firefox',
+    'safari' => 'Safari',
+    'opera' => 'Opera',
+    'samsungInternet' => 'Samsung Internet',
+    'msie' => 'Internet Explorer',
+    _ => null,
+  };
+  final os = RegExp(r'iPhone|iPad').hasMatch(ua)
+      ? 'iOS'
+      : ua.contains('Android')
+      ? 'Android'
+      : ua.contains('CrOS')
+      ? 'ChromeOS'
+      : ua.contains('Mac OS X')
+      ? 'macOS'
+      : ua.contains('Windows')
+      ? 'Windows'
+      : ua.contains('Linux')
+      ? 'Linux'
+      : null;
+  final versionPattern = switch (browserName) {
+    'edge' => RegExp(r'Edg/(\d+)'),
+    'firefox' => RegExp(r'Firefox/(\d+)'),
+    'opera' => RegExp(r'OPR/(\d+)'),
+    'samsungInternet' => RegExp(r'SamsungBrowser/(\d+)'),
+    'safari' => RegExp(r'Version/(\d+)'),
+    'chrome' => RegExp(r'(?:Chrome|CriOS)/(\d+)'),
+    _ => null,
+  };
+  if (browser == null) return null;
+  final version = versionPattern?.firstMatch(ua)?.group(1);
+  final named = version == null ? browser : '$browser $version';
+  return os == null ? named : '$named on $os';
 }
 
 /// Compares app versions the way the server does: numeric parts left to right,

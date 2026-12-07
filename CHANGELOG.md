@@ -1,3 +1,23 @@
+## 1.1.0
+
+### Added
+
+- **Flutter web.** The SDK now runs in a browser. Add a Web app in agent44's Settings › Apps and pass its key as `publicKeyWeb` to `configure` (the SDK takes the key for the platform it runs on, else `publicKey`). Chat, the help center, Ask AI, Updates, posts, in-app messages, surveys and What's New all work. In a browser:
+  - help articles are drawn in the app from their content, with "Was this helpful?" under them, since there's no web view;
+  - the SDK's screens are held to 640 px and centred in wide windows;
+  - `setPushToken` does nothing (agent44 sends no web push) and in-app messages never offer to turn notifications on;
+  - requests carry `X-A44-Platform: web`, and the device model is the browser and its OS (`Chrome 131 on macOS`).
+- `pubspec.yaml` lists `web` among the platforms, and the example app builds for the web (`flutter run -d chrome --dart-define=A44_KEY_WEB=a44_pub_…`).
+
+### Fixed
+
+- On the web, `configure` threw `Unsupported operation: Platform._operatingSystem`: release builds switched the SDK off without a word, and debug builds stopped the app before `runApp`.
+- The missing-key message names the argument for the platform the app runs on (`publicKeyIos`, `publicKeyAndroid` or `publicKeyWeb`).
+
+### Changed
+
+- Needs `http` 1.3 or newer, whose browser client streams responses, so Ask AI answers arrive word by word on the web.
+
 ## 1.0.0
 
 ### Release

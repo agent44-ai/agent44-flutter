@@ -195,7 +195,7 @@ class _FakeWebViewWidget extends PlatformWebViewWidget {
 final fakeWebViews = FakeWebViewPlatform();
 
 /// Installs [fakeWebViews] as the web view for [testMain].
-FutureOr<void> withFakeWebViews(FutureOr<void> Function() testMain) async {
+Future<void> withFakeWebViews(FutureOr<void> Function() testMain) async {
   WebViewPlatform.instance = fakeWebViews;
   await testMain();
 }
