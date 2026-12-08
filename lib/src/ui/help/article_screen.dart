@@ -3,11 +3,15 @@ import 'dart:async';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+import '../../content/doc_view.dart';
 import '../../core/exceptions.dart';
 import '../../core/log.dart';
+import '../../core/platform.dart';
+import '../../models/help.dart';
 import '../common.dart';
 import '../glyphs.dart';
 import '../material.dart';
+import '../material_fallback.dart' show sdkSelectionAreaContextMenu;
 import '../messenger/messenger_style.dart';
 import '../scope.dart';
 
@@ -33,6 +37,11 @@ import '../scope.dart';
 /// with it too) and keeps only its own "Was this helpful?". Each other article the
 /// reader opens in the view, on either of the help center's hosts, is recorded as a
 /// view too, once.
+///
+/// On the web (a Flutter web build) there's no web view: the article is drawn in the
+/// app from its content ([DocView]), with "Was this helpful?" under it. Links to other
+/// articles open here, the help center's contact link opens the chat, and other links
+/// open in a new tab when the SDK opens them.
 class ArticleScreen extends StatefulWidget {
   const ArticleScreen({super.key, required this.articleId, this.title, this.url});
 
@@ -47,7 +56,9 @@ class ArticleScreen extends StatefulWidget {
   final String? url;
 
   @override
-  State<ArticleScreen> createState() => _ArticleScreenState();
+  // The platform never changes while the app runs, so the choice is fixed per screen.
+  // ignore: no_logic_in_create_state
+  State<ArticleScreen> createState() => isWebPlatform ? _DocArticleState() : _ArticleScreenState();
 }
 
 class _ArticleScreenState extends State<ArticleScreen> {
@@ -412,6 +423,144 @@ class _ContactBar extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// [ArticleScreen] on the web: the article's content drawn in the app.
+class _DocArticleState extends State<ArticleScreen> {
+  bool _started = false;
+  late Future<(HelpArticle, HelpCenterInfo?)> _load;
+
+  /// The reader's answer to "Was this helpful?": 1, -1, or null before they answer.
+  int? _rating;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final help = Agent44Scope.of(context).client.help;
+    unawaited(help.trackView(widget.articleId));
+    _load = _fetch();
+  }
+
+  Future<(HelpArticle, HelpCenterInfo?)> _fetch() async {
+    final help = Agent44Scope.of(context).client.help;
+    final info = help.info().then<HelpCenterInfo?>(
+      (value) => value,
+      onError: (Object e) {
+        sdkLog('agent44: loading the help center\'s details failed: $e');
+        return null;
+      },
+    );
+    return (await help.article(widget.articleId), await info);
+  }
+
+  void _retry() => setState(() => _load = _fetch());
+
+  /// What "Talk to the team" does, or null when the scope has nothing to open.
+  VoidCallback? get _contactTeam {
+    final scope = Agent44Scope.of(context);
+    final open = scope.onContactTeam;
+    if (open == null) return null;
+    return () {
+      scope.client.help.trackContactClick(widget.articleId).ignore();
+      open(context);
+    };
+  }
+
+  /// The help center's contact link opens the chat, like "Talk to the team".
+  bool _onLink(String href, HelpCenterInfo? info) {
+    final contact = info?.contactUrl == null ? null : Uri.tryParse(info!.contactUrl!.trim());
+    final link = Uri.tryParse(href);
+    final contactTeam = _contactTeam;
+    if (contact == null || link == null || contactTeam == null) return false;
+    if (link.host != contact.host || link.path != contact.path) return false;
+    contactTeam();
+    return true;
+  }
+
+  void _rate(int rating) {
+    setState(() => _rating = rating);
+    Agent44Scope.of(context).client.help.feedback(widget.articleId, rating).catchError((Object e) {
+      sdkLog('agent44: sending the article\'s rating failed: $e');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Agent44Scope.of(context);
+    final contactTeam = _contactTeam;
+    return BrandBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: BrandBackdrop.appBar(context, title: widget.title == null ? null : Text(widget.title!, overflow: TextOverflow.ellipsis)),
+        body: FutureBuilder<(HelpArticle, HelpCenterInfo?)>(
+          future: _load,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return ErrorView(error: snapshot.error!, onRetry: _retry);
+            final value = snapshot.data;
+            if (value == null) return const LoadingView();
+            final (article, info) = value;
+            final text = Theme.of(context).textTheme;
+            return SelectionArea(
+              contextMenuBuilder: sdkSelectionAreaContextMenu,
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
+                children: [
+                  Text(article.title, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
+                  if (article.author != null) ...[const SizedBox(height: 6), Text(article.author!, style: text.bodySmall)],
+                  const SizedBox(height: 12),
+                  DocView(
+                    doc: article.doc,
+                    media: article.media,
+                    headings: article.headings,
+                    baseUrl: info?.url,
+                    onOpenArticle: (id) => scope.push(context, ArticleScreen(articleId: id)),
+                    onLink: (href) => _onLink(href, info),
+                  ),
+                  const SizedBox(height: 24),
+                  _Helpful(rating: _rating, onRate: _rate),
+                ],
+              ),
+            );
+          },
+        ),
+        bottomNavigationBar: contactTeam == null ? null : _ContactBar(onPressed: contactTeam),
+      ),
+    );
+  }
+}
+
+/// "Was this helpful?" with Yes and No, then thanks.
+class _Helpful extends StatelessWidget {
+  const _Helpful({required this.rating, required this.onRate});
+  final int? rating;
+  final void Function(int rating) onRate;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = Agent44Scope.of(context).strings;
+    final palette = MessengerPalette.of(context);
+    if (rating != null) {
+      return Center(
+        child: Text(strings.feedbackThanks, style: TextStyle(color: palette.muted)),
+      );
+    }
+    return Column(
+      children: [
+        Text(strings.wasThisHelpful, style: TextStyle(color: palette.muted)),
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          children: [
+            OutlinedButton(onPressed: () => onRate(1), child: Text(strings.yes)),
+            OutlinedButton(onPressed: () => onRate(-1), child: Text(strings.no)),
+          ],
+        ),
+      ],
     );
   }
 }

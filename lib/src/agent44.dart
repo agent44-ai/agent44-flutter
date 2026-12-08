@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show ValueListenable, kDebugMode, visibleForTesting;
 import 'package:http/http.dart' as http_pkg;
@@ -10,6 +9,7 @@ import 'core/device_context.dart';
 import 'core/exceptions.dart';
 import 'core/links.dart';
 import 'core/log.dart';
+import 'core/platform.dart';
 import 'core/storage.dart';
 import 'engagement/in_app_message_coordinator.dart';
 import 'models/conversation.dart';
@@ -25,7 +25,7 @@ import 'ui/help/article_screen.dart';
 import 'ui/help/ask_ai_screen.dart';
 import 'ui/help/help_center_screen.dart';
 import 'ui/help/search_screen.dart';
-import 'ui/common.dart' show KeySetupView;
+import 'ui/common.dart' show KeySetupView, WebPageWidth;
 import 'ui/material.dart';
 import 'ui/material_fallback.dart' show MaterialFallback;
 import 'ui/messenger/conversation_screen.dart';
@@ -201,7 +201,9 @@ abstract final class Agent44 {
   ///
   /// * The public SDK key comes from Settings › Apps in agent44. An app on both stores
   ///   has one key per platform: pass [publicKeyIos] and [publicKeyAndroid] (or
-  ///   [publicKey] for one platform).
+  ///   [publicKey] for one platform). A Flutter web build uses a Web app's key: pass it
+  ///   as [publicKeyWeb]. On each platform the SDK takes that platform's key, else
+  ///   [publicKey].
   /// * [navigatorKey] (the same one given to your `MaterialApp`) lets the SDK show in-app
   ///   messages at launch and open conversations from push notifications.
   /// * [showInAppMessages]: fetch and show this launch's in-app message (force update,
@@ -245,6 +247,7 @@ abstract final class Agent44 {
     String? publicKey,
     String? publicKeyIos,
     String? publicKeyAndroid,
+    String? publicKeyWeb,
     GlobalKey<NavigatorState>? navigatorKey,
     Agent44Theme theme = const Agent44Theme(),
     Agent44Strings strings = const Agent44Strings(),
@@ -268,18 +271,16 @@ abstract final class Agent44 {
       _requestPushPermission = requestPushPermission;
       // So a key problem is shown in the app's own words (KeySetupView).
       _strings = strings;
+      final platform = runtimePlatform();
       final key =
-          _pick(
-            Platform.isIOS
-                ? publicKeyIos
-                : Platform.isAndroid
-                ? publicKeyAndroid
-                : null,
-          ) ??
+          _pick(switch (platform) {
+            'ios' => publicKeyIos,
+            'android' => publicKeyAndroid,
+            'web' => publicKeyWeb,
+            _ => null,
+          }) ??
           _pick(publicKey);
-      final problem = key == null
-          ? 'No public SDK key: pass publicKey, or publicKeyIos / publicKeyAndroid for this platform (${Platform.operatingSystem}).'
-          : publicKeyProblem(key);
+      final problem = key == null ? noKeyProblem(platform) : publicKeyProblem(key);
       if (problem != null) {
         // Not thrown even in debug builds: the app starts, and the SDK's screens show
         // the problem and how to get a key (KeySetupView).
@@ -355,7 +356,7 @@ abstract final class Agent44 {
       'triggers',
       'open_chat',
       if (_deepLinkSchemes.isNotEmpty) 'deep_link',
-      if (_requestPushPermission != null) 'push_prompt',
+      if (_requestPushPermission != null && !client.device.isWeb) 'push_prompt',
     };
     // The chat draws the AI agent's confirm cards.
     client.conversations.capabilities = {'confirm_card'};
@@ -654,9 +655,14 @@ abstract final class Agent44 {
   ///
   /// Never throws for network errors: registering the token is best effort (failures
   /// are logged) and runs again at the next call, [identify] and launch. Does nothing
-  /// when the SDK is off (see [Agent44]).
+  /// when the SDK is off (see [Agent44]), and on the web, where agent44 sends no push.
   static Future<void> setPushToken(String token, {bool? sandbox, bool enabled = true}) async {
     if (!_ready('setPushToken')) return;
+    if (client.device.isWeb) {
+      // agent44 sends no web push: a web app's key can't register devices.
+      sdkLog('agent44: setPushToken does nothing on the web, where agent44 sends no push notifications');
+      return;
+    }
     final ios = client.device.isIOS;
     final cleaned = ios && _hexToken.hasMatch(token.trim()) ? token.trim().toLowerCase() : token.trim();
     final environment = ios ? ((sandbox ?? kDebugMode) ? 'sandbox' : 'production') : null;
@@ -900,7 +906,7 @@ abstract final class Agent44 {
             ? _KeySetupScreen(problem: problem)
             : ValueListenableBuilder<MessengerSettings?>(
                 valueListenable: settings,
-                builder: (_, _, _) => _scope(const SizedBox.shrink(), client: client).wrap(screen),
+                builder: (_, _, _) => _scope(const SizedBox.shrink(), client: client).wrap(WebPageWidth(child: screen)),
               ),
       ),
     );

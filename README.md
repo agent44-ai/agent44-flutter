@@ -2,7 +2,7 @@
 
 Add customer support to your Flutter app in a few minutes: a chat with your team and AI agent, a help center, "update your app" screens and What's New. You manage all of it from your [agent44](https://agent44.ai) dashboard.
 
-Works on **iOS and Android**.
+Works on **iOS, Android and the web** (Flutter web): see [Flutter web](#flutter-web) for what's different in a browser.
 
 Other platforms: [iOS (Swift)](https://github.com/agent44-ai/agent44-ios), [Android (Kotlin)](https://github.com/agent44-ai/agent44-android) and [React Native](https://github.com/agent44-ai/agent44-react-native) have their own SDKs, with the same screens and talking to agent44 in the same way.
 
@@ -24,6 +24,8 @@ Other platforms: [iOS (Swift)](https://github.com/agent44-ai/agent44-ios), [Andr
 In agent44, open **Settings › Apps**, pick your app (or **Add app**) and click **Create SDK key**. Copy it: it starts with `a44_pub_` and is shown only once.
 
 > Your app is on both stores? Add it once for iOS and once for Android. You'll get one key for each.
+>
+> Building for the web too? Add a **Web** app for it and create its key as well (see [Flutter web](#flutter-web)).
 
 ### 2. Install the package
 
@@ -65,6 +67,7 @@ Future<void> main() async {
   await Agent44.configure(
     publicKeyIos: 'a44_pub_YOUR_IOS_KEY',
     publicKeyAndroid: 'a44_pub_YOUR_ANDROID_KEY',
+    // publicKeyWeb: 'a44_pub_YOUR_WEB_KEY', // only if you build for the web
     navigatorKey: navigatorKey,
   );
 
@@ -567,7 +570,7 @@ await Agent44.checkInAppMessages();
 
 With push, users get a notification when your team or the AI agent replies (tapping it opens the conversation), and you can send push campaigns from agent44's **Engagement**. Without push, users with an email address still get replies by email.
 
-agent44 sends straight to Apple (APNs) for iOS and through Firebase Cloud Messaging for Android.
+agent44 sends straight to Apple (APNs) for iOS and through Firebase Cloud Messaging for Android. There's no push on the web: in a Flutter web build `setPushToken` does nothing, and users with an email address get replies by email.
 
 **1. In agent44:** open **Settings › Apps**, pick each app and set up **Push notifications**:
 
@@ -617,6 +620,37 @@ Good to know:
 
 ---
 
+## Flutter web
+
+The same package runs in a browser: chat, the help center and Ask AI, Updates and news, in-app messages, surveys and What's New all work as on a phone.
+
+**1. Add a Web app in agent44.** In **Settings › Apps**, click **Add app**, pick **Web**, and create its SDK key. A web build uses its own key, so your team sees these users on the web, and help articles and in-app messages can target the web on their own.
+
+**2. Pass it as `publicKeyWeb`:**
+
+```dart
+await Agent44.configure(
+  publicKeyIos: 'a44_pub_YOUR_IOS_KEY',
+  publicKeyAndroid: 'a44_pub_YOUR_ANDROID_KEY',
+  publicKeyWeb: 'a44_pub_YOUR_WEB_KEY',
+  navigatorKey: navigatorKey,
+);
+```
+
+The SDK takes the key for the platform it runs on, else `publicKey`.
+
+**What's different in a browser**
+
+- **Help articles** are drawn in your app from the article's content, with "Was this helpful?" under them, instead of in a web view. Links to other articles open in the app, your help center's contact link opens the chat, and other links open in a new tab.
+- **Wide windows:** the SDK's screens are held to 640 px and centred; the brand gradient, the dots and the close button span the window, and the messenger's tabs float in a rounded bar at the bottom.
+- **No push notifications:** `setPushToken` does nothing, and in-app messages never offer to turn notifications on.
+- **No update prompts:** a website has no store page, so agent44 sends no force or recommended update to a Web app. What's New still shows after your app's version changes (from `version` in `pubspec.yaml`, which Flutter writes to `version.json`).
+- **Device details:** the platform is `web`, and the device model is the browser and its OS (`Chrome 131 on macOS`). There's no OS version.
+- **Storage:** the anonymous id, the signed-in user and the outbox are kept in the browser's `localStorage` for your site (`shared_preferences`). A `storage` built on `flutter_secure_storage` works on the web too, but anything a page's scripts can read can be read by a script injected into it, so keep the user's signature short-lived where you can.
+- **Content Security Policy:** if your site sets one, allow `https://api.agent44.ai` in `connect-src`, and your help center's media host (`https://<your subdomain>.agent44.ai`) in `img-src`.
+
+Your SDK key is in the page's JavaScript, as it is in an app's binary: that's what public keys are for. Turn on [identity verification](#verify-your-users) so nobody can act as your signed-in users.
+
 ## Data the SDK collects
 
 The SDK writes nothing to the device log in release builds. Debug and profile builds log failures with `debugPrint`. To collect failures in release builds, hand them to your own crash reporter with `onError` ([Reporting SDK errors](#reporting-sdk-errors)): it only calls your handler, and sends nothing anywhere itself.
@@ -626,7 +660,7 @@ Use this when you fill in the App Store's privacy labels and Google Play's Data 
 **Sent automatically**
 
 - **An anonymous id:** random, made on the device the first time the SDK runs, and sent with every request. `logout()` replaces it with a new one.
-- **Device and app:** platform (iOS or Android), app version and build, OS version, device model, the device's language and region (like `en-GB`), and the SDK's version. Sent at each launch, so your team sees them and the right help articles, in-app messages and updates are shown.
+- **Device and app:** platform (iOS, Android or web), app version and build, OS version (not on the web), device model (on the web, the browser), the device's language and region (like `en-GB`), and the SDK's version. Sent at each launch, so your team sees them and the right help articles, in-app messages and updates are shown.
 - **OS version and, on Android, its API level** with each check for in-app messages (`/v1/prompts`), so an update this device can't install can be left out. They're read for that check and not saved to the user's profile.
 - **What the user does in the SDK's screens:** help articles they open, taps on "Talk to the team" in the help center, and in-app messages shown, tapped or dismissed.
 
@@ -665,7 +699,7 @@ Two exceptions. Help articles load your help center's web page (below). And on i
 
 **Help articles open your help center's web page**
 
-An article opens in a web view on your help center's public site (the article's `url`: `<your subdomain>.agent44.ai/help-center/…`). The page is served by agent44 and gets no user id, profile or SDK id: to it, the reader is an anonymous visitor, as in a browser. What happens there:
+On iOS and Android an article opens in a web view on your help center's public site (the article's `url`: `<your subdomain>.agent44.ai/help-center/…`). The page is served by agent44 and gets no user id, profile or SDK id: to it, the reader is an anonymous visitor, as in a browser. What happens there:
 
 - **Storage:** the page keeps its own random visitor id in the web view's storage (`localStorage`, `a44-help-visitor`), made the first time the reader rates an article or asks AI; a per-session note of articles already counted (`sessionStorage`); and, if your help center shows the theme toggle and the reader uses it, an `a44-theme` cookie. This is the platform web view's own storage for your app, kept across launches. `logout()` doesn't clear it, and it isn't linked to the anonymous id or the user id.
 - **"Was this helpful?"** answers and their optional comment ("What were you looking for?") go to agent44 with the page's visitor id, into your help center's analytics. They aren't tied to the SDK user. The page also counts its own article views and contact-link taps there, with no id.
@@ -673,6 +707,8 @@ An article opens in a web view on your help center's public site (the article's 
 - **Embeds:** articles can embed YouTube, Vimeo and Loom videos. Those load from the provider (YouTube's `youtube-nocookie.com`, Vimeo with Do Not Track) when the article is opened, and the provider then sees the device's IP address and its own cookies. Images, fonts and scripts come from agent44 only.
 - No analytics or advertising scripts run on help center pages.
 - Links that leave the help center open outside the app, and its contact link opens the SDK's chat.
+
+On the web there's no web view: the article is drawn in your app from the API, so none of the above applies, and "Was this helpful?" answers go to agent44 with the SDK's anonymous id, like article views.
 
 **App Store privacy labels.** Declare at least these as linked to the user, used for App Functionality, and not used for tracking:
 
@@ -857,6 +893,7 @@ The `example` folder has every feature on one screen:
 ```sh
 cd example
 flutter run --dart-define=A44_KEY_IOS=a44_pub_… --dart-define=A44_KEY_ANDROID=a44_pub_…
+flutter run -d chrome --dart-define=A44_KEY_WEB=a44_pub_…   # a Web app's key
 ```
 
 ---

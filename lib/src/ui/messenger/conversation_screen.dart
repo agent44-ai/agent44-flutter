@@ -893,7 +893,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
 
     final palette = MessengerPalette.of(context);
     return Scaffold(
-      backgroundColor: palette.page,
+      backgroundColor: pageBackground(context),
       body: AnnotatedRegion(
         value: palette.overlay,
         child: Stack(

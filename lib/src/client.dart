@@ -356,6 +356,15 @@ class Agent44Client {
 ///
 /// Catches mistakes only (empty, a secret key, a stray character); the server
 /// decides whether the key is valid. Never includes the key itself.
+/// Why [Agent44.configure] has no key on [platform] (`ios`, `android`, `web`, or another
+/// OS's name): which argument to pass.
+String noKeyProblem(String platform) => switch (platform) {
+  'ios' => 'No public SDK key for iOS: pass publicKeyIos (or publicKey), an iOS app\'s key from Settings › Apps',
+  'android' => 'No public SDK key for Android: pass publicKeyAndroid (or publicKey), an Android app\'s key from Settings › Apps',
+  'web' => 'No public SDK key for the web: pass publicKeyWeb (or publicKey), a Web app\'s key from Settings › Apps',
+  _ => 'No public SDK key: pass publicKey, or publicKeyIos / publicKeyAndroid / publicKeyWeb for this platform ($platform)',
+};
+
 String? publicKeyProblem(String publicKey) {
   if (publicKey.isEmpty) return 'publicKey is empty: pass the public SDK key (a44_pub_…) from Settings › Apps';
   if (publicKey.startsWith('a44_sec_')) {

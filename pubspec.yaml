@@ -1,8 +1,9 @@
 name: agent44
 description: >-
   agent44 for Flutter: in-app support chat, your help center with AI answers,
-  in-app messages, force updates, What's New and push notifications, for iOS and Android.
-version: 1.0.0
+  in-app messages, force updates, What's New and push notifications, for iOS, Android
+  and Flutter web.
+version: 1.1.0
 homepage: https://agent44.ai/platforms/flutter
 repository: https://github.com/agent44-ai/agent44-flutter
 issue_tracker: https://github.com/agent44-ai/agent44-flutter/issues
@@ -35,11 +36,13 @@ environment:
 platforms:
   ios:
   android:
+  web:
 
 dependencies:
   flutter:
     sdk: flutter
-  http: ^1.2.0
+  # 1.3 is where the browser client streams responses (fetch), which Ask AI needs on the web.
+  http: ^1.3.0
   http_parser: ^4.0.0
   shared_preferences: ^2.3.0
   package_info_plus: ^10.2.0

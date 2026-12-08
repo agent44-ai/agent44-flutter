@@ -1,8 +1,11 @@
 import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 
 import '../core/exceptions.dart';
+import '../core/platform.dart';
 import 'glyphs.dart';
 import 'material.dart';
+import 'messenger/messenger_style.dart' show BrandDots, BrandGradient, MessengerCloseButton, MessengerPalette;
 import 'motion.dart';
 import 'scope.dart';
 import 'strings.dart';
@@ -344,3 +347,95 @@ String shortTime(DateTime time, Agent44Strings strings, {DateTime? now}) {
 /// is short (a phone sideways). The chat and Ask AI then drop their top bar so the message box
 /// and Send fit above the keyboard; it comes back when the keyboard closes.
 bool keyboardCrowded(BuildContext context) => MediaQuery.viewInsetsOf(context).bottom > 0 && MediaQuery.sizeOf(context).height < 500;
+
+/// An SDK screen in a wide browser window (a Flutter web build): the brand gradient,
+/// the dots and the close button span the window, while the screen itself is held to
+/// a readable width and centred, as if the window were a phone's width. On iOS and
+/// Android, and in narrow windows, [child] as it is.
+///
+/// Inside, [WebPageScope] tells the screen's own backdrop ([BrandGradient],
+/// [BrandDots]), scaffold and close button to stand aside for the window's.
+class WebPageWidth extends StatefulWidget {
+  const WebPageWidth({super.key, required this.child});
+  final Widget child;
+
+  /// The widest an SDK screen gets on the web.
+  static const maxWidth = 640.0;
+
+  /// How far down the window the gradient and dots reach.
+  static const backdropHeight = 600.0;
+
+  @override
+  State<WebPageWidth> createState() => _WebPageWidthState();
+}
+
+class _WebPageWidthState extends State<WebPageWidth> {
+  /// How many close buttons the screen holds (the messenger's tabs each have one).
+  int _closeButtons = 0;
+
+  /// Counts a close button in or out after the frame, since it happens while the tree
+  /// is built or torn down.
+  void _countCloseButton(int change) {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _closeButtons += change);
+    });
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final child = widget.child;
+    if (!isWebPlatform) return child;
+    final media = MediaQuery.of(context);
+    if (media.size.width <= WebPageWidth.maxWidth + 48) return child;
+    final palette = MessengerPalette.of(context);
+    final theme = Theme.of(context);
+    return ColoredBox(
+      color: palette.page,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const Positioned(left: 0, top: 0, right: 0, height: WebPageWidth.backdropHeight, child: BrandGradient(reach: 560)),
+          const Positioned(left: 0, top: 0, right: 0, height: WebPageWidth.backdropHeight, child: BrandDots()),
+          Center(
+            child: SizedBox(
+              width: WebPageWidth.maxWidth,
+              // Screens that size themselves from the window see the column instead.
+              child: MediaQuery(
+                data: media.copyWith(size: Size(WebPageWidth.maxWidth, media.size.height)),
+                child: WebPageScope(
+                  countCloseButton: _countCloseButton,
+                  // The window's backdrop shows through the screen's scaffold.
+                  child: Theme(
+                    data: theme.copyWith(scaffoldBackgroundColor: Colors.transparent),
+                    child: child,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (_closeButtons > 0) PositionedDirectional(top: 24 + media.padding.top, end: 24, child: const MessengerCloseButton()),
+        ],
+      ),
+    );
+  }
+}
+
+/// Above an SDK screen that [WebPageWidth] holds in a column of a wide browser window.
+class WebPageScope extends InheritedWidget {
+  const WebPageScope({super.key, required this.countCloseButton, required super.child});
+
+  /// A close button inside counts itself in (+1) and out (-1); the window draws one in
+  /// its corner while any is there.
+  final void Function(int change) countCloseButton;
+
+  static WebPageScope? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<WebPageScope>();
+
+  @override
+  bool updateShouldNotify(WebPageScope oldWidget) => countCloseButton != oldWidget.countCloseButton;
+}
+
+/// A screen's page colour, or transparent in a [WebPageScope], where the window's
+/// backdrop shows through.
+Color pageBackground(BuildContext context) =>
+    WebPageScope.maybeOf(context) != null ? Colors.transparent : MessengerPalette.of(context).page;

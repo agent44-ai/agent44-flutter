@@ -8,6 +8,7 @@ import 'package:http_parser/http_parser.dart' show MediaType;
 import '../version.dart';
 import 'exceptions.dart';
 import 'json.dart';
+import 'platform.dart';
 
 /// The one place the SDK talks HTTP to `api.agent44.ai`.
 ///
@@ -74,8 +75,8 @@ class Agent44Http {
     return params.isEmpty ? url : url.replace(queryParameters: params);
   }
 
-  /// The device's OS, `ios` or `android`, sent as `X-A44-Platform` (the key's app may be a
-  /// Flutter app on both); null leaves the header out.
+  /// The device's OS, `ios`, `android` or `web`, sent as `X-A44-Platform` (the key's app
+  /// may be a Flutter app on several); null leaves the header out.
   final String? platform;
 
   /// The headers for a request: [identity] replaces the current identity headers.
@@ -86,7 +87,9 @@ class Agent44Http {
   Map<String, String> headers({bool json = false, Map<String, String>? identity}) => {
     'Authorization': 'Bearer $publicKey',
     'Accept': 'application/json',
-    'User-Agent': 'agent44-flutter/$sdkVersion',
+    // Browsers keep their own User-Agent, and Firefox would send ours as a header the
+    // API's CORS doesn't allow: on the web, X-A44-SDK names the SDK alone.
+    if (!isWebPlatform) 'User-Agent': 'agent44-flutter/$sdkVersion',
     'X-A44-SDK': 'flutter',
     'X-A44-SDK-Version': sdkVersion,
     'X-A44-Platform': ?platform,
