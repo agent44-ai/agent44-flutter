@@ -26,6 +26,9 @@ screenshots:
     path: screenshots/force_update.png
   - description: 'Dark mode: the SDK follows your app, here in a conversation.'
     path: screenshots/conversation_dark.png
+  # The web_* screenshots are the example app built for the web, taken in a 1280 × 800 browser window.
+  - description: 'Flutter web: the messenger in a desktop browser, with its tabs in a floating bar.'
+    path: screenshots/web_messenger_home.png
 
 # Flutter 3.38.1 (Dart 3.10) is the real minimum: package_info_plus 10.2 and device_info_plus 13.3
 # need it. CI's `minimum` job tests it with `flutter pub downgrade`.

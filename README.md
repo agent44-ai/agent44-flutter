@@ -624,6 +624,16 @@ Good to know:
 
 The same package runs in a browser: chat, the help center and Ask AI, Updates and news, in-app messages, surveys and What's New all work as on a phone.
 
+<p>
+  <img src="screenshots/web_messenger_home.png" width="420" alt="The messenger in a desktop browser: the home in a centred column, the brand gradient and dots across the window, the close button in its corner and the tabs in a floating bar at the bottom">
+  <img src="screenshots/web_messenger_home_dark.png" width="420" alt="The same messenger home in dark mode">
+</p>
+<p>
+  <img src="screenshots/web_conversation.png" width="276" alt="A conversation in a desktop browser">
+  <img src="screenshots/web_help_center.png" width="276" alt="The help tab in a desktop browser: search, collections and Talk to the team">
+  <img src="screenshots/web_article.png" width="276" alt="A help article drawn in the app, with Was this helpful? under it">
+</p>
+
 **1. Add a Web app in agent44.** In **Settings › Apps**, click **Add app**, pick **Web**, and create its SDK key. A web build uses its own key, so your team sees these users on the web, and help articles and in-app messages can target the web on their own.
 
 **2. Pass it as `publicKeyWeb`:**
