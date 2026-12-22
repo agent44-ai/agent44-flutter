@@ -92,6 +92,38 @@ void main() {
       expect(client.identity.userToken, 'fresh');
     });
 
+    test('the launch ping recovers from an expired stored token', () async {
+      // The server reads identify's body before the header, so a stale token left in the
+      // body would refuse the retry too (Lingoroo's 401s on 1.1.0).
+      var asked = 0;
+      var signedIn = false;
+      final api = FakeApi({
+        'POST /v1/identify': (Call call) {
+          if (!signedIn) {
+            signedIn = true;
+            return null;
+          }
+          final body = call.body! as Map;
+          final token = body['user_token'] ?? call.headers['x-a44-user-token'];
+          return token == 'fresh' ? null : _expired();
+        },
+      });
+      final client = await api.createClient();
+      await client.identify(const Agent44User(userId: 'u1', token: 'old'));
+      client.onTokenExpired = () async {
+        asked++;
+        return 'fresh';
+      };
+      await client.ping();
+      expect(asked, 1);
+      final pings = api.called('POST', '/v1/identify').skip(1).toList();
+      expect(pings, hasLength(2));
+      for (final p in pings) {
+        expect((p.body! as Map).containsKey('user_token'), isFalse, reason: 'the stored token travels in the header only');
+      }
+      expect(pings.last.headers['x-a44-user-token'], 'fresh');
+    });
+
     test('concurrent refusals share one refresh, and a second refusal is final', () async {
       var asked = 0;
       final api = FakeApi({'POST /v1/identify': null, 'GET /v1/conversations': (Call call) => _expired()});

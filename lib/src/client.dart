@@ -335,7 +335,10 @@ class Agent44Client {
       'anonymous_id': identity.anonymousId,
       'external_user_id': ?userId,
       'user_hash': ?userHash,
-      if (userId != null) 'user_token': ?userToken,
+      // Only for a sign-in not kept yet: the stored token goes in the X-A44-User-Token
+      // header, which a retry after onTokenExpired rebuilds with the fresh token. In the
+      // body (encoded once, and read first by the server) it would stay the expired one.
+      if (user != null) 'user_token': ?userToken,
       ...profile,
       'attributes': {if (includeDevice) ..._device.toAttributes(), ...attributes},
     };
