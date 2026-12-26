@@ -202,7 +202,7 @@ class PickerChoice {
 /// A question with a text box (an email, an order number…). The answer is sent as the
 /// user's reply.
 class FieldContent extends MessageContent {
-  const FieldContent({required this.id, required this.text, required this.explain, this.value, this.required = false});
+  const FieldContent({required this.id, required this.text, required this.explain, this.value, this.required = false, this.format});
 
   /// Your id for the question, reported back in [FieldSubmitted].
   final String id;
@@ -214,6 +214,15 @@ class FieldContent extends MessageContent {
   /// The answer already given, if any.
   final String? value;
   final bool required;
+
+  /// `email` for a workflow's Email question (draw it with an email keyboard), else null.
+  final String? format;
+
+  bool get isEmail => format == 'email';
+
+  /// The same question, answered with [answer].
+  FieldContent answered(String answer) =>
+      FieldContent(id: id, text: text, explain: explain, required: required, format: format, value: answer);
 
   @override
   String get type => 'field';
@@ -227,6 +236,7 @@ class FieldContent extends MessageContent {
     'explain': explain,
     'required': required,
     if (value != null) 'value': value,
+    if (format != null) 'format': format,
   };
 
   static FieldContent? fromJson(Json json) {
@@ -238,6 +248,7 @@ class FieldContent extends MessageContent {
       explain: strOr(json['explain'], ''),
       value: str(json['value']),
       required: boolean(json['required']),
+      format: json['format'] == 'email' ? 'email' : null,
     );
   }
 }
