@@ -709,7 +709,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
     entry,
     label: value,
     answer: ContentAnswer(id: field.id, value: value, messageId: entry.isLocal ? null : entry.id),
-    updated: FieldContent(id: field.id, text: field.text, explain: field.explain, required: field.required, value: value),
+    updated: field.answered(value),
     event: FieldSubmitted(fieldId: field.id, value: value),
   );
 
@@ -831,6 +831,8 @@ class _ConversationScreenState extends State<ConversationScreen> {
         ),
       if (_answerError != null) SystemNote(key: const ValueKey('answer-error'), glyph: Glyphs.alert, text: _answerError!),
       if (closed) SystemNote(key: const ValueKey('closed'), glyph: Glyphs.checkCircle, text: strings.closedConversation),
+      if (conversation != null && !closed && (conversation.askEmail || _EmailCard.saved.containsKey(conversation.id)))
+        _EmailCard(key: ValueKey('email-${conversation.id}'), conversationId: conversation.id),
       if (conversation != null && conversation.ratingRequested)
         _RatingCard(key: const ValueKey('rating'), conversationId: conversation.id, onRated: () => _refresh(full: true)),
     ];
@@ -1014,6 +1016,173 @@ class _EmptyChat extends StatelessWidget {
             if (replyNote) ...[const SizedBox(height: 8), SystemNote(glyph: Glyphs.clock, text: s.expectedReply)],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "Get the reply by email" ([Conversation.askEmail]): while the conversation waits on the
+/// team and the user left no address, a card asks for one. Saved, it says where replies go
+/// and that a confirmation email is on its way; closed, it stays away in this conversation
+/// until the app restarts.
+class _EmailCard extends StatefulWidget {
+  const _EmailCard({super.key, required this.conversationId});
+  final String conversationId;
+
+  /// Conversations whose card the user closed, for as long as the app runs.
+  static final Set<String> dismissed = {};
+
+  /// Addresses saved from the card, by conversation, so the line stays after the next read
+  /// stops asking.
+  static final Map<String, SavedEmail> saved = {};
+
+  @override
+  State<_EmailCard> createState() => _EmailCardState();
+}
+
+class _EmailCardState extends State<_EmailCard> {
+  final _email = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final scope = Agent44Scope.of(context);
+    final address = _email.text.trim();
+    if (!_looksLikeEmail(address)) {
+      setState(() => _error = scope.strings.emailCaptureInvalid);
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final saved = await scope.client.conversations.saveEmail(widget.conversationId, address);
+      if (mounted) setState(() => _EmailCard.saved[widget.conversationId] = saved);
+    } catch (e) {
+      if (mounted) setState(() => _error = scope.describe(e));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  static bool _looksLikeEmail(String value) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value) && value.length <= 254;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = Agent44Scope.of(context).strings;
+    final scheme = Theme.of(context).colorScheme;
+    final palette = MessengerPalette.of(context);
+    final saved = _EmailCard.saved[widget.conversationId];
+    if (saved != null) {
+      return SystemNote(
+        glyph: Glyphs.mail,
+        text: strings.emailCaptureSavedLabel(saved.email, confirmed: saved.confirmed),
+      );
+    }
+    if (_EmailCard.dismissed.contains(widget.conversationId)) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 16),
+      decoration: BoxDecoration(
+        color: palette.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      strings.emailCaptureTitle,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.titleSmall?.copyWith(color: palette.text, fontSize: 15, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: strings.emailCaptureDismiss,
+                onPressed: () => setState(() => _EmailCard.dismissed.add(widget.conversationId)),
+                icon: GlyphIcon(Glyphs.close, size: 18, color: palette.muted),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: Text(strings.emailCaptureBody, style: TextStyle(color: palette.muted, fontSize: 14, height: 1.4)),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    label: strings.emailCaptureLabel,
+                    textField: true,
+                    child: TextField(
+                      contextMenuBuilder: sdkTextFieldContextMenu,
+                      controller: _email,
+                      enabled: !_saving,
+                      maxLength: 254,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      autocorrect: false,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _submit(),
+                      decoration: InputDecoration(
+                        hintText: strings.emailCaptureHint,
+                        hintStyle: TextStyle(color: palette.muted),
+                        counterText: '',
+                        isDense: true,
+                        filled: true,
+                        fillColor: palette.page,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: _saving ? null : _submit,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: palette.strong,
+                    foregroundColor: palette.onStrong,
+                    minimumSize: const Size(64, 44),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: _saving
+                      ? SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: palette.onStrong))
+                      : Text(strings.emailCaptureSave),
+                ),
+              ],
+            ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(_error!, style: TextStyle(color: scheme.error, fontSize: 13)),
+              ),
+            ),
+        ],
       ),
     );
   }

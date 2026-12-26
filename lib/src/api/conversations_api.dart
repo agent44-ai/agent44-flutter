@@ -198,6 +198,18 @@ class ConversationsApi {
     );
   }
 
+  /// Saves the user's email address on this conversation's contact, so the team's replies
+  /// reach them by email ([Conversation.askEmail]). agent44 emails the address a link to
+  /// confirm it. Returns the address kept: a contact that already has a confirmed one keeps it.
+  ///
+  /// Throws [Agent44Exception] with status 422 for an address that isn't one, 409 before
+  /// anyone has written in the conversation, and when agent44 can't be reached or returns
+  /// an error.
+  Future<SavedEmail> saveEmail(String conversationId, String email) async {
+    final json = await _http.postJson('/v1/conversations/${Uri.encodeComponent(conversationId)}/email', body: {'email': email.trim()});
+    return SavedEmail(email: j.str(json?['email']) ?? email.trim(), confirmed: j.boolean(json?['confirmed']));
+  }
+
   /// Uploads a file to attach to the next message.
   ///
   /// Throws [Agent44Exception] for a [contentType] outside [allowedTypes] (status 415)

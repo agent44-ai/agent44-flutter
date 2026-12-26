@@ -402,6 +402,7 @@ Workflows you build in agent44 (**AI agent › Workflows**) are scripted convers
 
 - **A workflow that starts new chats** shows its greeting and question as soon as the user opens a new chat, with the question's choices as quick replies over the message box. Nothing is stored until the user taps one or types; then the conversation opens with the workflow's messages, and it goes on from their answer.
 - **Quick replies** show for the newest question only, until it's answered. Typing a choice's label counts as tapping it, and typing anything else takes the workflow's "something else" path.
+- **An Email question** (a field with `format: "email"`, `FieldContent.isEmail`) opens the email keyboard. The address is saved on the user's profile, and agent44 emails it a link to confirm it.
 - **Who's speaking:** a workflow speaks either as your AI agent (its face and the AI label) or under your workspace's name (an initials tile, never the AI label), as you set it in the workflow (`Message.senderKind`).
 
 A workflow whose trigger is **Started by your app** runs when you call it with its **Id**, set in the workflow, for example at the end of onboarding:
@@ -704,6 +705,7 @@ The SDK doesn't read an advertising id, location, contacts or the camera, sends 
 
 - Chat messages, answers to pickers and fields (a field can ask for anything, like an email or an order number), and replies to in-app chat messages.
 - Attachments they choose: photos from their library (re-encoded as JPEG), and PDFs, text files and images from their files, up to 10 MB each. The SDK only opens the picker when the user taps attach.
+- An email address, if they leave one on the "Get the reply by email" card. The card shows at the end of a conversation that's waiting on your team when agent44 has no address for the user, so the team's reply reaches them after they've left (`Conversation.askEmail`; turn it off in agent44's Settings › Inbox › Email for chat visitors). agent44 emails the address a link to confirm it.
 - Conversation ratings and their comments.
 - Help center searches and Ask AI questions in the SDK's own screens.
 - What they do on a help article's page (searches, Ask AI, "Was this helpful?"): see "Help articles open your help center's web page" below.
@@ -743,7 +745,7 @@ On the web there's no web view: the article is drawn in your app from the API, s
 |---|---|---|
 | Identifiers | Device ID | The anonymous id and the push token |
 | Identifiers | User ID | Your user id, if you call `identify` |
-| Contact Info | Name, Email Address, Phone Number | What you pass to `identify`, or a field asks for |
+| Contact Info | Name, Email Address, Phone Number | What you pass to `identify`, an email left on the chat's email card, or a field asks for |
 | User Content | Customer Support | Chat messages and ratings ("Was this helpful?" answers on an article's page are collected too, but not linked to the user) |
 | User Content | Photos or Videos, Other User Content | Attachments |
 | Search History | Search History | Help center searches and Ask AI questions |

@@ -20,6 +20,15 @@ class Agent44Strings {
     this.rateCommentHint = 'Anything to add? (optional)',
     this.rateSubmit = 'Send rating',
     this.rateThanks = 'Thanks for your rating',
+    this.emailCaptureTitle = 'Get the reply by email',
+    this.emailCaptureBody = 'We\'ll answer here, and email you too in case you\'ve left.',
+    this.emailCaptureLabel = 'Your email',
+    this.emailCaptureHint = 'you@example.com',
+    this.emailCaptureSave = 'Save',
+    this.emailCaptureDismiss = 'No thanks',
+    this.emailCaptureInvalid = 'That doesn\'t look like an email address.',
+    this.emailCaptureSaved = 'We\'ll email replies to {email}. Check your inbox to confirm it\'s yours.',
+    this.emailCaptureSavedConfirmed = 'We\'ll email replies to {email} too.',
     this.sources = 'Sources',
     this.helpTitle = 'Help',
     this.searchHelp = 'Search for help',
@@ -158,6 +167,30 @@ class Agent44Strings {
   final String rateCommentHint;
   final String rateSubmit;
   final String rateThanks;
+
+  /// The card asking an anonymous user for an email address, so the team's reply reaches
+  /// them after they've left ([Conversation.askEmail]).
+  final String emailCaptureTitle;
+  final String emailCaptureBody;
+
+  /// The email field's label, for screen readers.
+  final String emailCaptureLabel;
+
+  /// The email field's placeholder, here and on a workflow's Email question.
+  final String emailCaptureHint;
+  final String emailCaptureSave;
+
+  /// The card's close button, for screen readers.
+  final String emailCaptureDismiss;
+
+  /// Shown under an email field when the address isn't one.
+  final String emailCaptureInvalid;
+
+  /// Shown once the address is saved; `{email}` is the address.
+  final String emailCaptureSaved;
+
+  /// Shown once saved when the address is already confirmed; `{email}` is the address.
+  final String emailCaptureSavedConfirmed;
   final String sources;
   final String helpTitle;
   final String searchHelp;
@@ -460,6 +493,10 @@ class Agent44Strings {
 
   /// [ratingStar] for star [n] of [total].
   String ratingStarLabel(int n, {int total = 5}) => ratingStar.replaceAll('{n}', '$n').replaceAll('{total}', '$total');
+
+  /// [emailCaptureSaved], or [emailCaptureSavedConfirmed] when [confirmed], for [email].
+  String emailCaptureSavedLabel(String email, {required bool confirmed}) =>
+      (confirmed ? emailCaptureSavedConfirmed : emailCaptureSaved).replaceAll('{email}', email);
 
   /// [playVideo] for [provider].
   String playVideoLabel(String provider) => playVideo.replaceAll('{provider}', provider);

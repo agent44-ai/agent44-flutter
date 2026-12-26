@@ -318,9 +318,12 @@ class _FieldViewState extends State<FieldView> {
         controller: _controller,
         enabled: enabled,
         textInputAction: TextInputAction.send,
+        keyboardType: widget.field.isEmail ? TextInputType.emailAddress : null,
+        autofillHints: widget.field.isEmail ? const [AutofillHints.email] : null,
+        autocorrect: !widget.field.isEmail,
         onSubmitted: (_) => _submit(),
         decoration: InputDecoration(
-          hintText: widget.field.explain,
+          hintText: widget.field.explain.isEmpty && widget.field.isEmail ? strings.emailCaptureHint : widget.field.explain,
           hintStyle: TextStyle(color: palette.muted),
           isDense: true,
           filled: true,

@@ -67,6 +67,7 @@ class Conversation {
     this.rating,
     required this.ratingRequested,
     this.typing,
+    this.askEmail = false,
   });
 
   final String id;
@@ -94,6 +95,11 @@ class Conversation {
   /// the last time the conversation was loaded: read it again with each check.
   final ConversationTyping? typing;
 
+  /// agent44 asks for the user's email address here, so the team's reply reaches them
+  /// after they've left: the user has no address, the conversation is open and waits on the
+  /// team, and the workspace asks. Save one with `ConversationsApi.saveEmail`.
+  final bool askEmail;
+
   bool get isClosed => status == ConversationStatus.closed;
 
   static Conversation? fromJson(Json json) {
@@ -113,8 +119,20 @@ class Conversation {
       rating: integer(json['rating']),
       ratingRequested: boolean(json['rating_requested']),
       typing: ConversationTyping.fromJson(json['typing']),
+      askEmail: boolean(json['ask_email']),
     );
   }
+}
+
+/// An address saved with `ConversationsApi.saveEmail`.
+class SavedEmail {
+  const SavedEmail({required this.email, required this.confirmed});
+
+  /// The address the team's replies go to: the one sent, or one the contact already had confirmed.
+  final String email;
+
+  /// The user has already clicked the link agent44 emails to confirm it.
+  final bool confirmed;
 }
 
 class Message {
