@@ -1,3 +1,3 @@
 /// The SDK's version, sent as the `sdk_version` attribute and in the User-Agent.
 /// Keep in step with pubspec.yaml.
-const sdkVersion = '1.1.1';
+const sdkVersion = '1.2.0';
