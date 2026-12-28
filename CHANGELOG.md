@@ -1,3 +1,9 @@
+## 1.2.1
+
+### Changed
+
+- The pub.dev description and the README's opening now say what the package is first: in-app customer support for Flutter apps. No code changes.
+
 ## 1.2.0
 
 ### Added

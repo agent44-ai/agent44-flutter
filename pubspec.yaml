@@ -1,9 +1,8 @@
 name: agent44
 description: >-
-  agent44 for Flutter: in-app support chat, your help center with AI answers,
-  in-app messages, force updates, What's New and push notifications, for iOS, Android
-  and Flutter web.
-version: 1.2.0
+  In-app customer support for Flutter apps: support chat with an AI agent, a help center,
+  in-app messages, force updates, What's New and push, for iOS, Android and Flutter web.
+version: 1.2.1
 homepage: https://agent44.ai/platforms/flutter
 repository: https://github.com/agent44-ai/agent44-flutter
 issue_tracker: https://github.com/agent44-ai/agent44-flutter/issues
