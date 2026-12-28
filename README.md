@@ -1,6 +1,6 @@
 # agent44 for Flutter
 
-Add customer support to your Flutter app in a few minutes: a chat with your team and AI agent, a help center, "update your app" screens and What's New. You manage all of it from your [agent44](https://agent44.ai) dashboard.
+agent44 is in-app customer support for Flutter apps. Add it in a few minutes: a chat with your team and AI agent, a help center, "update your app" screens and What's New. You manage all of it from your [agent44](https://agent44.ai) dashboard.
 
 Works on **iOS, Android and the web** (Flutter web): see [Flutter web](#flutter-web) for what's different in a browser.
 
